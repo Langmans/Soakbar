@@ -8,6 +8,7 @@
 ## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
 ## X-License: MIT
 ## X-Website: https://github.com/Langmans/Soakbar
+## X-Recommended-Addons: Lightsworn, Chugalug
 
 embeds.xml
 Libs\LibEditMode\embed.xml
