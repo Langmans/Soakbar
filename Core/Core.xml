@@ -5,7 +5,9 @@
     <Script file="Data.lua"/>
     <Script file="Style.lua"/>
     <Script file="Arc.lua"/>
+    <Script file="Icons.lua"/>
     <Script file="Tracker.lua"/>
+    <Script file="Party.lua"/>
     <Script file="AuraBars.lua"/>
     <Script file="Place.lua"/>
     <Script file="Commands.lua"/>

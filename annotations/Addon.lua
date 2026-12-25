@@ -14,6 +14,12 @@
 ---@field DefaultMedium fun(kind: string): string what is used when nothing is chosen, by LibSharedMedia's name
 ---@field OUTLINES table<string, string>
 ---@field ShieldName fun(shield: AddonShield): string
+---@field partyMarks table<Frame, AddonPartyMark>
+---@field MakeIcon fun(button: Frame): AddonIcon
+---@field MakeContainer fun(parent: Frame): AddonAuraContainer
+---@field Watch fun(container: AddonAuraContainer, unit: string)
+---@field AddShields fun(container: AddonAuraContainer, options: table)
+---@field DropContainer fun(container: AddonAuraContainer?)
 ---@field ShownSpells fun(): table<number, boolean>
 ---@field place LibPutItTherePlace
 ---@field HasAuraBars fun(): boolean
@@ -54,6 +60,23 @@
 ---@field container? AddonAuraContainer the rows
 ---@field rim? AddonAuraContainer the line along the half circle
 ---@field examples AddonIcon[]
+
+---What hangs on a party frame.
+---@class AddonPartyMark
+---@field holder Frame as large as the icon
+---@field gate StatusBar full once there is a shield
+---@field clip Frame as large as the gate's fill
+---@field amount FontString
+---@field container? AddonAuraContainer the icon
+---@field unit? string whose shields it shows
+
+---The game's own party frame, with MemberFrame1 and so on.
+---@type table<string, Frame>?
+PartyFrame = nil
+
+---EllesmereUI's party header, its frames by number.
+---@type table<number, Frame>?
+ERFPartyHeader = nil
 
 ---What Forever's aura containers sort by.
 ---@type { Default: number, Expiration: number }
@@ -157,6 +180,10 @@ ElvUI = nil
 ---@field names boolean
 ---@field iconSize number
 ---@field times boolean
+---@field party boolean
+---@field partyPlace "left"|"right"|"center"
+---@field partyGap number
+---@field partySize number
 ---@field places table<string, LibPutItThereSpot>
 ---@field hidden table<string, boolean>
 

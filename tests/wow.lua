@@ -326,6 +326,12 @@ function NewClient(opts)
     function Region:GetScale()
         return 1
     end
+    function Region:GetAttribute(name)
+        return self.attributes and self.attributes[name]
+    end
+    function Region:SetAlpha(alpha)
+        self.alpha = alpha
+    end
     function Region:GetAlpha()
         return 1
     end
@@ -502,10 +508,17 @@ function NewClient(opts)
     end
 
     -- client.absorbs, client.maxHealth: what the game says of the player, SECRET when it hides them.
-    client.absorbs, client.maxHealth = 0, 1000
+    -- client.shields: the same of the party's members, by unit.
+    client.absorbs, client.maxHealth, client.shields = 0, 1000, {}
     function UnitGetTotalAbsorbs(unit)
-        assert(unit == "player")
-        return client.absorbs
+        if unit == "player" then return client.absorbs end
+        assert(unit:find("^party%d$"), "yours or the party's")
+        return client.shields[unit] or 0
+    end
+    -- The party frames of ElvUI, EllesmereUI and the game: a spec makes those it needs, after NewClient.
+    PartyFrame, ERFPartyHeader = nil, nil
+    for index = 1, 5 do
+        _G["ElvUF_PartyGroup1UnitButton" .. index], _G["CompactPartyFrameMember" .. index] = nil, nil
     end
     function UnitHealthMax(unit)
         assert(unit == "player")
@@ -515,10 +528,14 @@ function NewClient(opts)
     function AbbreviateNumbers(number)
         return number == SECRET and SECRET or tostring(number)
     end
-    ---The player's shields change, all together.
-    function client:absorb(amount)
-        self.absorbs = amount
-        return self:fire("UNIT_ABSORB_AMOUNT_CHANGED", "player")
+    ---Someone's shields change, all together: the player's, or `unit`'s.
+    function client:absorb(amount, unit)
+        if unit then
+            self.shields[unit] = amount
+        else
+            self.absorbs = amount
+        end
+        return self:fire("UNIT_ABSORB_AMOUNT_CHANGED", unit or "player")
     end
     C_UIFileAsset = {
         IsKnownFile = function()

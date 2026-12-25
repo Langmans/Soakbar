@@ -21,6 +21,9 @@ How much your absorb shields still take, and how long they last. In combat too.
   fill is what your shields take, the light line along its edge the time of the one that runs out first.
 - **The look:** ElvUI's own when you have it, plain otherwise, and a switch that leaves these shields out of ElvUI's aura bars. Texture and font from LibSharedMedia, and six painted
   textures of its own that other addons can use as well. They are grey: the colour you choose goes over them.
+- **Your party:** an option, off at first. On the party frames of ElvUI, EllesmereUI or the game: the shield that runs out
+  first, with its time, and what the member's shields still take together as a number. The absorb bar those frames may
+  have shows neither. Left, right or in the middle, as far away as you want.
 - **The place:** with what you move the rest with: ElvUI's movers, EllesmereUI's Unlock Mode, BlizzMove, or the
   game's Edit Mode for each of its layouts. With an example to look at. It starts below your
   character, and below the rings of [Lightsworn](https://github.com/Langmans/Lightsworn)'s Combat Tracker.
@@ -42,7 +45,7 @@ You choose which of them get a row; Seal of Fury's is off at first.
 - **An amount per shield:** in combat the game hides from addons which buffs you have. It draws the rows itself, and
   gives the bar only the total. With one shield on you that is its own amount.
 - **Mana Shield** may not be part of that total. It does have its row.
-- **Shields on somebody else** are not shown.
+- **Shields on somebody else** are shown for your party only.
 
 | Command | |
 |---|---|

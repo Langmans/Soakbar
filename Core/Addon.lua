@@ -24,7 +24,7 @@ end
 
 -- The saved data: the settings per profile, what is the same for every character in global.
 -- shape: a SHAPES value; full: the bar is, at that percentage of your health; from: it shows above that one;
--- texture, font: nil for ElvUI's or the usual one; mover: a LibPutItThere way, nil for the best there is;
+-- texture, font: nil for ElvUI's or the usual one; partyPlace: a PLACES key (Party.lua); mover: a LibPutItThere way, nil for the best there is;
 -- places: its spot -> where the tracker stands; hidden: the shields without an icon.
 ---@type { profile: AddonProfile, global: AddonGlobal }
 Addon.DEFAULTS = {
@@ -43,6 +43,10 @@ Addon.DEFAULTS = {
         iconSize = 20,
         names = true,
         times = true,
+        party = false, -- ElvUI and the game show a part of it already
+        partyPlace = "right",
+        partyGap = 4,
+        partySize = 24,
         places = {},
         hidden = { sealOfFury = true }, -- a little on every hit
     },

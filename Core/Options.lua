@@ -283,6 +283,18 @@ local function TrackerOptions()
                 end,
             },
         }),
+        party = Box(L.PARTY, 5.5, {
+            party = Setting({ type = "toggle", name = L.PARTY_SHOW, desc = L.PARTY_DESC, order = 1, width = "full" }),
+            partyPlace = Setting({
+                type = "select",
+                name = L.PARTY_PLACE,
+                order = 2,
+                values = { left = L.PARTY_LEFT, right = L.PARTY_RIGHT, center = L.PARTY_CENTER },
+                sorting = { "left", "center", "right" },
+            }),
+            partyGap = SliderOption("partyGap", 3),
+            partySize = SliderOption("partySize", 4),
+        }),
         shields = {
             type = "multiselect",
             name = L.SHIELDS,
