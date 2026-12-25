@@ -7,6 +7,10 @@
 
 How much your absorb shields still take, and how long they last. In combat too.
 
+> [!NOTE]
+> **Inspiration:** Wardglow, which draws your shield as arcs. I wanted to see how long a shield lasts too, and to
+> pick the shape, the texture and the font myself.
+
 ![The half circle and the bar, each with two shields under it](docs/shapes.png)
 
 *Drawn after the addon's own measures, not a screenshot. The six textures, in different colours:*
