@@ -54,6 +54,10 @@ externals:
   Libs/LibEditMode:
     url: https://github.com/p3lim-wow/LibEditMode.git
     commit: b4816be444fec1160eac31d9a841f74636898acc
+  # The tracker's place by ElvUI, EllesmereUI, BlizzMove or Edit Mode; our own library; the tag is its MINOR.
+  Libs/LibPutItThere-1.0:
+    url: https://github.com/Langmans/LibPutItThere-1.0.git
+    tag: 1
 
 # Release notes come from this file instead of the commit log.
 manual-changelog:

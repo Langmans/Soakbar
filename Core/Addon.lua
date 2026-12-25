@@ -23,9 +23,9 @@ function Addon.Global(suffix)
 end
 
 -- The saved data: the settings per profile, what is the same for every character in global.
--- shape: a SHAPES value; full: the bar is, at that percentage of your health; from: it shows above that one; texture, font: nil for
--- ElvUI's or the usual one; places: Edit Mode layout, for a half circle with its shape -> where the tracker stands; hidden: the shields without
--- an icon.
+-- shape: a SHAPES value; full: the bar is, at that percentage of your health; from: it shows above that one;
+-- texture, font: nil for ElvUI's or the usual one; mover: a LibPutItThere way, nil for the best there is;
+-- places: its spot -> where the tracker stands; hidden: the shields without an icon.
 ---@type { profile: AddonProfile, global: AddonGlobal }
 Addon.DEFAULTS = {
     profile = {

@@ -4,7 +4,7 @@
 ## Author: Langmans
 ## Version: @project-version@
 ## SavedVariables: SoakbarDB
-## OptionalDeps: Ace3, LibStub, LibSharedMedia-3.0, ElvUI, WoWUnit, _DebugLog
+## OptionalDeps: Ace3, LibStub, LibSharedMedia-3.0, ElvUI, EllesmereUI, BlizzMove, WoWUnit, _DebugLog
 ## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
 ## X-License: MIT
 ## X-Website: https://github.com/Langmans/Soakbar

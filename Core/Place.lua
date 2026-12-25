@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Where the tracker stands: put there in the game's Edit Mode, for each of its layouts.
+-- Where the tracker stands, and what you move it with: ElvUI, EllesmereUI, BlizzMove or the game's Edit Mode.
 
 ---@type Addon
 local Addon = ns
@@ -8,7 +8,7 @@ local L = Addon.L
 ---@type LibEditMode
 local LEM = LibStub("LibEditMode")
 
--- Where Edit Mode puts it back to, by the shape in use. The bar: below the character, and below the rings
+-- Where it starts, by the shape in use. The bar: below the character, and below the rings
 -- another addon of ours, Lightsworn's Combat Tracker, has there. A half circle: round the character.
 local BAR_Y = -235
 local DEFAULT = { point = "CENTER", x = 0, y = BAR_Y }
@@ -23,22 +23,12 @@ Addon.SLIDERS = {
     fontSize = { name = L.FONT_SIZE, min = 8, max = 24, step = 1 },
 }
 
----What the place in an Edit Mode layout is kept under: every shape has its own.
----@param layout string
----@return string
-local function Key(layout)
-    return Addon:ArcSide() and layout .. "\n" .. Addon.db.profile.shape or layout
-end
-
----Puts the tracker where it stands in Edit Mode's layout of now.
+---Puts the tracker in its place: every shape has its own.
 function Addon:Place()
     local side = self:ArcSide()
     DEFAULT.x = side and side * self.ArcOffset(self.db.profile.radius) or 0
     DEFAULT.y = side and 0 or BAR_Y
-    local place = self.db.profile.places[Key(LEM:GetActiveLayoutName() or "")] or DEFAULT
-    local frame = self.tracker.frame
-    frame:ClearAllPoints()
-    frame:SetPoint(place.point, place.x, place.y)
+    self.place:Use(side and self.db.profile.shape or nil, DEFAULT)
 end
 
 ---@param key string
@@ -64,27 +54,34 @@ local function Setting(key)
 end
 
 function Addon:SetupPlace()
-    local frame = self.tracker.frame
+    self.place = LibStub("LibPutItThere-1.0"):New({
+        frame = self.tracker.frame,
+        key = self.Global("Mover"),
+        addon = self.NAME,
+        title = self.NAME,
+        default = DEFAULT,
+        way = self.db.profile.mover,
+        ---@param spot string
+        ---@return LibPutItThereSpot?
+        get = function(spot)
+            return self.db.profile.places[spot]
+        end,
+        ---@param spot string
+        ---@param where LibPutItThereSpot?
+        set = function(spot, where)
+            self.db.profile.places[spot] = where
+        end,
+        settings = {
+            Setting("radius"),
+            Setting("width"),
+            Setting("height"),
+            Setting("iconSize"),
+            Setting("fontSize"),
+        },
+        ---@param on boolean
+        onEdit = function(on)
+            self:SetEditing(on)
+        end,
+    })
     self:Place()
-    ---@param _ Frame
-    ---@param layout string
-    ---@param point string
-    ---@param x number
-    ---@param y number
-    LEM:AddFrame(frame, function(_, layout, point, x, y)
-        self.db.profile.places[Key(layout)] = { point = point, x = x, y = y }
-    end, DEFAULT, self.NAME)
-    LEM:AddFrameSettings(
-        frame,
-        { Setting("radius"), Setting("width"), Setting("height"), Setting("iconSize"), Setting("fontSize") }
-    )
-    LEM:RegisterCallback("layout", function()
-        self:Place()
-    end)
-    LEM:RegisterCallback("enter", function()
-        self:SetEditing(true)
-    end)
-    LEM:RegisterCallback("exit", function()
-        self:SetEditing(false)
-    end)
 end

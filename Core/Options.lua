@@ -147,6 +147,51 @@ local function TrackerOptions()
                 Addon:ToggleTest()
             end,
         },
+        move = {
+            type = "execute",
+            name = L.MOVE,
+            desc = L.MOVE_DESC,
+            order = 2.1,
+            ---@return boolean
+            hidden = function()
+                return not Addon.place:CanToggle()
+            end,
+            func = function()
+                Addon.place:Toggle()
+            end,
+        },
+        mover = {
+            type = "select",
+            name = L.MOVER,
+            desc = L.MOVER_DESC,
+            order = 2.2,
+            confirm = true,
+            confirmText = L.MOVER_CONFIRM,
+            ---@return table<string, string>
+            values = function()
+                local lib = LibStub("LibPutItThere-1.0") --[[@as LibPutItThere]]
+                ---@type table<string, string>
+                local values = {}
+                for _, way in ipairs(lib:GetWays()) do
+                    values[way] = lib.names[way]
+                end
+                return values
+            end,
+            ---@return boolean
+            hidden = function()
+                return #LibStub("LibPutItThere-1.0"):GetWays() < 2
+            end,
+            ---@return string?
+            get = function()
+                return Addon.place.way
+            end,
+            ---@param _ table AceConfig's info
+            ---@param way LibPutItThereWay
+            set = function(_, way)
+                Addon:Set("mover", way)
+                C_UI.Reload()
+            end,
+        },
         bar = Box(L.BAR, 3, {
             shape = Setting({
                 type = "select",

@@ -343,7 +343,7 @@ function Addon:Layout()
     Update()
 end
 
----Starts or ends the example, as Edit Mode and the command ask for.
+---Starts or ends the example, as moving the tracker and the command ask for.
 local function UpdateExample()
     started = GetTime()
     Addon:Layout()
@@ -357,7 +357,7 @@ function Addon:ToggleTest()
     UpdateExample()
 end
 
----@param on boolean Edit Mode is open
+---@param on boolean you are moving frames
 function Addon:SetEditing(on)
     editing = on
     UpdateExample()

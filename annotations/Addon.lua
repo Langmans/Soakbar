@@ -15,6 +15,7 @@
 ---@field OUTLINES table<string, string>
 ---@field ShieldName fun(shield: AddonShield): string
 ---@field ShownSpells fun(): table<number, boolean>
+---@field place LibPutItTherePlace
 ---@field HasAuraBars fun(): boolean
 ---@field ARC_INSET { x: number, y: number }
 ---@field ArcSize fun(radius: number): number, number
@@ -40,11 +41,6 @@
 ---@field min number
 ---@field max number
 ---@field step number
-
----@class AddonPlace
----@field point string
----@field x number
----@field y number
 
 ---@class AddonTracker
 ---@field frame Frame what Edit Mode moves
@@ -144,6 +140,7 @@ ElvUI = nil
 ---@field SetTemplate fun(self: AddonElvFrame, template: string, glossTex: boolean?, ignoreUpdates: boolean?)
 
 ---@class AddonProfile
+---@field mover? LibPutItThereWay
 ---@field shape "bar"|"arcLeft"|"arcRight"
 ---@field radius number
 ---@field width number
@@ -160,7 +157,7 @@ ElvUI = nil
 ---@field names boolean
 ---@field iconSize number
 ---@field times boolean
----@field places table<string, AddonPlace>
+---@field places table<string, LibPutItThereSpot>
 ---@field hidden table<string, boolean>
 
 ---@class AddonGlobal

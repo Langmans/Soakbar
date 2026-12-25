@@ -291,13 +291,16 @@ function NewClient(opts)
     -- Sizes: what was set, else a plausible number, so layout code that does arithmetic on them
     -- (AceGUI's) runs.
     function Region:SetWidth(width)
-        self.width = width
+        self:SetSize(width, self.height)
     end
     function Region:SetHeight(height)
-        self.height = height
+        self:SetSize(self.width, height)
     end
     function Region:SetSize(width, height)
         self.width, self.height = width, height
+        for _, hook in ipairs(self.hooks and self.hooks.OnSizeChanged or {}) do
+            hook(self, width, height)
+        end
     end
     function Region:GetWidth()
         return self.width or 100
@@ -420,6 +423,14 @@ function NewClient(opts)
     -- ElvUI's engine: its look, and the filter groups of the player's aura bars, of which only the first is on.
     -- client.elvUpdated: how often its player frame was set up again; client.elvProfile: its profile's name.
     ElvUI = nil
+    -- One level deep: enough for a mover's holder, whose frames stay the same.
+    local function CopyTable(from)
+        local copy = {}
+        for key, value in pairs(from) do
+            copy[key] = value
+        end
+        return copy
+    end
     if opts.elvui then
         client.elvUpdated, client.elvProfile = 0, "DPS"
         local lists = {}
@@ -444,6 +455,44 @@ function NewClient(opts)
                 },
                 db = { unitframe = { units = { player = { aurabar = { friendlyFilter = { filterLists = lists } } } } } },
                 private = { unitframe = { enable = true } },
+                -- Its movers by name: each with its button, the frame it carries and where that began.
+                CreatedMovers = {},
+                DisabledMovers = {},
+                CreateMover = function(E, parent, name, text)
+                    assert(not E.CreatedMovers[name] and not E.DisabledMovers[name], "a mover twice")
+                    local mover = CreateFrame("Button", name)
+                    mover.text, mover.shown = text, false
+                    E.CreatedMovers[name] = { mover = mover, parent = parent, originPoint = { parent:GetPoint(1) } }
+                    E:SetMoverPoints(name, parent)
+                end,
+                SetMoverPoints = function(E, name, parent)
+                    local holder = E.CreatedMovers[name]
+                    holder.mover.points = { E.db.movers and E.db.movers[name] or holder.originPoint }
+                    if parent then parent.points = { { "CENTER", holder.mover } } end
+                end,
+                DisableMover = function(E, name)
+                    if E.DisabledMovers[name] then return end
+                    local holder = assert(E.CreatedMovers[name], "no such mover")
+                    E.DisabledMovers[name], E.CreatedMovers[name] = CopyTable(holder), nil
+                    if E.configMode then holder.mover:Hide() end
+                end,
+                EnableMover = function(E, name)
+                    if E.CreatedMovers[name] then return end
+                    local holder = assert(E.DisabledMovers[name], "no such mover")
+                    E.CreatedMovers[name], E.DisabledMovers[name] = CopyTable(holder), nil
+                    if E.configMode then holder.mover:Show() end
+                end,
+                ToggleMovers = function(E, show, which)
+                    E.configMode = show
+                    for name, holder in pairs(E.CreatedMovers) do
+                        holder.mover:SetShown(show and (which == "all" or which == name))
+                    end
+                end,
+                -- With a mover's name: on, for that one. Without: on or off, for all.
+                ToggleMoveMode = function(E, which)
+                    E.ConfigurationMode = which ~= nil or not E.ConfigurationMode
+                    E:ToggleMovers(E.ConfigurationMode, which or "all")
+                end,
                 GetModule = function(_, name)
                     assert(name == "UnitFrames")
                     return unitFrames
@@ -632,6 +681,14 @@ function NewClient(opts)
         IsAddOnLoaded = function(name)
             local loaded = opts.addons ~= nil and opts.addons[name] ~= nil
             return loaded, loaded
+        end,
+    }
+
+    -- What the client was asked to reload.
+    client.reloads = 0
+    C_UI = {
+        Reload = function()
+            client.reloads = client.reloads + 1
         end,
     }
 
