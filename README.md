@@ -1,0 +1,55 @@
+# Soakbar
+
+[![CI](https://github.com/Langmans/Soakbar/actions/workflows/ci.yml/badge.svg)](https://github.com/Langmans/Soakbar/actions/workflows/ci.yml)
+![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
+![WoW Forever](https://img.shields.io/badge/WoW-Forever%20(16001)-c79c6e)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+How much your absorb shields still take, and how long they last. In combat too.
+
+![Six bar textures in different colours](docs/textures.png)
+
+- **The bar:** what all shields on you take together, yours and those of others, as an amount and as a share of your
+  health. Full at 30% to begin with. Without a shield there is no bar.
+- **The icons:** one for every shield on you, with a bar and the seconds it still lasts.
+- **The look:** ElvUI's own when you have it, plain otherwise. Texture and font from LibSharedMedia, and six painted
+  textures of its own that other addons can use as well. They are grey: the colour you choose goes over them.
+- **The place:** in the game's Edit Mode, for each of its layouts, with an example to look at. It starts below your
+  character, and below the rings of [Lightsworn](https://github.com/Langmans/Lightsworn)'s Combat Tracker.
+
+## The shields it knows
+
+| From | |
+|---|---|
+| Priest | Power Word: Shield, Divine Aegis, Contingency Plan |
+| Paladin | Seal of Fury, Templar's Bulwark |
+| Mage | Ice Barrier, Mana Shield, Fire Ward, Frost Ward |
+| Warlock | the Voidwalker's Sacrifice, Shadow Ward, the spellstones |
+| Everyone | the protection potions, and what items and set bonuses give |
+
+You choose which of them get an icon.
+
+## What the game doesn't allow
+
+- **An amount per shield:** in combat the game hides from addons which buffs you have. It draws the icons itself, and
+  gives the bar only the total.
+- **Mana Shield** may not be part of that total. It does have its icon.
+- **Shields on somebody else** are not shown.
+
+| Command | |
+|---|---|
+| `/soak test` | shows an example, or stops it |
+| `/soak options` | the options |
+
+## Development
+
+- `tools/textures.mjs` painted the textures, on a computer at home: see
+  [`tools/textures/`](tools/textures/README.md).
+- `.lua\bin\lua.exe tests\check.lua`: StyLua, WoW Lua LS (type coverage must be 100%), then the
+  specs with line coverage (must be 100%). `test --filter=x` for a partial run, `format` to
+  format, `libs` to fetch `Libs\` from the `.pkgmeta` externals. Without `.lua\` yet, run
+  `tests\setup-lua.ps1`.
+- Every name the game sees is made from the folder name (`Addon.NAME`, `Addon.Global`);
+  `tests/names_spec.lua` loads the addon as "Tester" to prove it.
+- In a copy straight from the repository, General → Development switches on screenshots of
+  the moments the in-game checks look at (`Core/Dev.lua`).

@@ -1,0 +1,114 @@
+---@meta
+-- The addon's own types, for the language server only: not in the .toc.
+
+---@class Addon: AceAddon, AceConsole-3.0, AceEvent-3.0
+---@field L table<string, string> the texts in the client's language
+---@field NAME string the folder's name
+---@field SLASH_ALIAS string the slash command's short name
+---@field isEra boolean Classic Era rather than WoW: Forever
+---@field db AddonDB
+---@field Log fun(category: string, text: string, problem: string?)
+---@field DEFAULTS { profile: AddonProfile, global: AddonGlobal }
+---@field SHIELDS AddonShield[]
+---@field SLIDERS table<string, AddonSlider> by the profile's field
+---@field DefaultMedium fun(kind: string): string what is used when nothing is chosen, by LibSharedMedia's name
+---@field OUTLINES table<string, string>
+---@field ShieldName fun(shield: AddonShield): string
+---@field DrawBox fun(frame: Frame)
+---@field tracker AddonTracker
+---@field DevOptions? fun(self: Addon): table only in a copy straight from the repository
+
+---@class AddonDB: AceDBObject-3.0
+---@field profile AddonProfile
+---@field global AddonGlobal
+
+---@class AddonShield
+---@field key string
+---@field class? string whose it is
+---@field name? string the text that names it, for a kind of several spells
+---@field spells number[]
+
+---@class AddonSlider
+---@field name string
+---@field min number
+---@field max number
+---@field step number
+
+---@class AddonPlace
+---@field point string
+---@field x number
+---@field y number
+
+---@class AddonTracker
+---@field frame Frame what Edit Mode moves
+---@field gate StatusBar full from one point of shield on
+---@field clip Frame as large as the gate's fill
+---@field box Frame
+---@field bar StatusBar
+---@field amount FontString
+---@field container? AddonAuraContainer
+---@field examples AddonIcon[]
+
+---@class AddonIcon
+---@field button Frame
+---@field icon Texture
+---@field bar StatusBar the time left
+---@field time FontString
+
+---Forever's aura container (CustomAuraContainerTemplate), as far as this addon uses it.
+---@class AddonAuraContainer: Frame
+---@field SetUnit fun(self: AddonAuraContainer, unit: string)
+---@field SetEnabled fun(self: AddonAuraContainer, on: boolean)
+---@field SetEditModePreviewEnabled fun(self: AddonAuraContainer, on: boolean)
+---@field AddAuraGroup fun(self: AddonAuraContainer, key: string, filter: string, options: table)
+---@field UpdateAllAuras fun(self: AddonAuraContainer)
+
+---@class AddonAuraButton: Frame
+---@field SetIcon fun(self: AddonAuraButton, icon: Texture)
+---@field SetDurationText fun(self: AddonAuraButton, text: FontString)
+---@field SetDurationBar fun(self: AddonAuraButton, bar: StatusBar, options: { direction: number })
+
+---@class AddonElvMedia
+---@field normTex string
+---@field normFont string
+
+---@class AddonElvEngine
+---@field media AddonElvMedia
+
+---ElvUI's global: its engine in [1]; nil when it is not loaded.
+---@type AddonElvEngine[]?
+ElvUI = nil
+
+---@class AddonClassColor
+---@field WrapTextInColorCode fun(self: AddonClassColor, text: string): string
+
+---@class AddonElvFrame: Frame
+---@field SetTemplate fun(self: AddonElvFrame, template: string, glossTex: boolean?, ignoreUpdates: boolean?)
+
+---@class AddonProfile
+---@field width number
+---@field height number
+---@field full number
+---@field texture? string
+---@field color number[]
+---@field amount boolean
+---@field font? string
+---@field fontSize number
+---@field outline string
+---@field icons boolean
+---@field iconSize number
+---@field times boolean
+---@field places table<string, AddonPlace>
+---@field hidden table<string, boolean>
+
+---@class AddonGlobal
+---@field dev? AddonDevData
+
+---@class AddonDevData
+---@field on boolean the dev screenshots are switched on
+---@field shots table<string, true> the kinds taken
+
+---@class AddonCommand
+---@field args string what it takes, for the list
+---@field help string what it does
+---@field run fun(rest: string)

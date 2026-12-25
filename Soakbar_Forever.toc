@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Soakbar
+## Notes: How much your absorb shields still take, and how long they last.
+## Author: Langmans
+## Version: @project-version@
+## SavedVariables: SoakbarDB
+## OptionalDeps: Ace3, LibStub, LibSharedMedia-3.0, ElvUI, WoWUnit, _DebugLog
+## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
+## X-License: MIT
+## X-Website: https://github.com/Langmans/Soakbar
+
+embeds.xml
+Libs\LibEditMode\embed.xml
+Locales\enUS.lua
+Core\Core.xml
+#@debug@
+Core\Dev.lua
+InGame\Tests.lua
+#@end-debug@

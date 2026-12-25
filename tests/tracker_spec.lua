@@ -1,0 +1,289 @@
+-- The bar with what the shields still take, and the shields' icons (Core\Tracker.lua).
+
+describe("the tracker", function()
+    local client, Addon, tracker
+
+    local function start(opts)
+        client = NewClient(opts):login()
+        client:loadLayout("Modern"):advance(1)
+        Addon = client.Addon
+        tracker = Addon.tracker
+    end
+    ---@return table the container that is on
+    local function live()
+        local on
+        for _, container in ipairs(client.containers) do
+            if container.on then
+                assert.is_nil(on, "one at a time")
+                on = container
+            end
+        end
+        return on
+    end
+    local function shown(id)
+        return live().group.options.candidateFilters.includeSpellIDs[id] == true
+    end
+
+    before_each(function()
+        start()
+    end)
+    after_each(function()
+        assert.are.same({}, client.errors)
+    end)
+
+    it("shows what the shields still take, as a share of your health", function()
+        client:absorb(120)
+        assert.are.equal(120, tracker.bar.value)
+        assert.are.equal(300, tracker.bar.most, "full at 30%")
+        assert.are.equal("120", tracker.amount.text)
+        client:absorb(450)
+        assert.are.equal(450, tracker.bar.most, "a bigger one just fits")
+        client:absorb(120)
+        assert.are.equal(300, tracker.bar.most)
+    end)
+
+    it("hands a hidden amount to the game without looking at it", function()
+        client.maxHealth = SECRET
+        client:absorb(SECRET)
+        assert.are.equal(SECRET, tracker.bar.value)
+        assert.are.equal(300, tracker.bar.most, "by the health it saw last")
+        assert.are.equal(SECRET, tracker.amount.text)
+        assert.are.equal(SECRET, tracker.gate.value)
+    end)
+
+    it("is cut off by the game when there is no shield", function()
+        client:absorb(0)
+        assert.are.same({ 0, 1 }, { tracker.gate.least, tracker.gate.most })
+        assert.are.equal(0, tracker.gate.value)
+        assert.is_true(tracker.clip.clips)
+        assert.are.equal(tracker.gate:GetStatusBarTexture(), tracker.clip.points[1][2])
+        assert.are.equal(tracker.clip, tracker.bar.parent.parent)
+    end)
+
+    it("follows your health, and nobody else's shield", function()
+        client:absorb(120)
+        client.maxHealth = 2000
+        client:fire("UNIT_MAXHEALTH", "player")
+        assert.are.equal(600, tracker.bar.most)
+        client.absorbs = 5
+        client:fire("UNIT_ABSORB_AMOUNT_CHANGED", "target")
+        assert.are.equal(120, tracker.bar.value)
+        client:fire("PLAYER_ENTERING_WORLD", false, false)
+        assert.are.equal(5, tracker.bar.value)
+    end)
+
+    it("has the game show an icon with its time per shield on you", function()
+        local container = live()
+        assert.are.equal("player", container.unit)
+        assert.are.equal("HELPFUL", container.group.filter)
+        assert.is_true(shown(17) and shown(10901) and shown(11426) and shown(6229))
+        assert.is_true(shown(1310927) and shown(1277463), "a paladin's Seal of Fury, a priest's Contingency Plan")
+        assert.is_false(shown(20925), "Holy Shield blocks, it doesn't absorb")
+        local given = container.group.buttons[1].given
+        assert.is_truthy(given.SetIcon and given.SetDurationText and given.SetDurationBar)
+        assert.are.equal(Enum.StatusBarTimerDirection.RemainingTime, given.SetDurationBar.how.direction)
+        assert.are.equal(1, container.updates)
+    end)
+
+    it("leaves out the shields, the times and the icons you don't want", function()
+        Addon:Set("times", false)
+        Addon:ShowShield("fireWard", false)
+        client:advance(1)
+        assert.is_false(shown(543))
+        assert.is_true(shown(17))
+        assert.is_nil(live().group.buttons[1].given.SetDurationText)
+        Addon:ShowShield("fireWard", true)
+        client:advance(1)
+        assert.is_true(shown(543))
+        Addon:Set("icons", false)
+        client:advance(1)
+        assert.is_nil(live())
+        Addon:Set("amount", false)
+        client:advance(1)
+        assert.is_false(tracker.amount.shown)
+    end)
+
+    it("makes nothing in combat: what you change waits for its end", function()
+        client.inCombat = true
+        local count = #client.containers
+        Addon:ShowShield("fireWard", false)
+        client:advance(1)
+        assert.are.equal(count, #client.containers)
+        client.inCombat = false
+        client:fire("PLAYER_REGEN_ENABLED"):advance(1)
+        assert.is_false(shown(543))
+    end)
+
+    it("leaves the icons as they are after a fight in which nothing changed", function()
+        local count = #client.containers
+        client.inCombat = true
+        client:fire("PLAYER_REGEN_DISABLED")
+        client.inCombat = false
+        client:fire("PLAYER_REGEN_ENABLED"):advance(1)
+        assert.are.equal(count, #client.containers)
+    end)
+
+    it("starts in combat too, and makes the icons after it", function()
+        client = NewClient()
+        client.inCombat = true
+        client:login()
+        client:absorb(120)
+        local own = client.Addon.tracker
+        assert.are.equal("120", own.amount.text)
+        assert.is_table(own.amount.font)
+        assert.are.equal(180, own.frame.width)
+        assert.are.equal(0, #client.containers)
+        client.inCombat = false
+        client:fire("PLAYER_REGEN_ENABLED"):advance(1)
+        assert.are.equal(1, #client.containers)
+    end)
+
+    it("follows another profile, its place too", function()
+        client:moveInEditMode(tracker.frame, "TOP", 5, -40)
+        Addon:Set("width", 240)
+        client:advance(1)
+        Addon.db:SetProfile("Other")
+        client:advance(1)
+        assert.are.equal(180, tracker.frame.width)
+        assert.are.same({ "CENTER", 0, -235 }, { tracker.frame:GetPoint(1) })
+        Addon.db:SetProfile("Default")
+        client:advance(1)
+        assert.are.equal(240, tracker.frame.width)
+        assert.are.same({ "TOP", 5, -40 }, { tracker.frame:GetPoint(1) })
+    end)
+
+    it("makes the icons anew once for a burst of changes", function()
+        local count = #client.containers
+        for size = 20, 30 do
+            Addon:Set("iconSize", size)
+        end
+        client:advance(1)
+        assert.are.equal(count + 1, #client.containers)
+        assert.are.equal(30, live().group.options.layout.elementWidth)
+    end)
+
+    it("looks like ElvUI when that is there, plain when it isn't or you don't want it", function()
+        assert.is_nil(tracker.box.elvTemplate)
+        start({ elvui = true })
+        assert.are.equal("Default", tracker.box.elvTemplate)
+        assert.are.equal("elv-bar", tracker.bar.barTexture)
+        assert.are.equal("elv-font", tracker.amount.font[1])
+        local box = live().group.buttons[1].given.SetIcon.region.parent
+        assert.is_true(box.ignoreUpdates, "closed to addons, ElvUI too")
+        Addon:Set("texture", "Solid")
+        client:advance(1)
+        assert.are_not.equal("elv-bar", tracker.bar.barTexture)
+        Addon:Set("font", "Skurri")
+        client:advance(1)
+        assert.are_not.equal("elv-font", tracker.amount.font[1])
+    end)
+
+    it("stands where you put it, per Edit Mode layout", function()
+        local frame = tracker.frame
+        client:moveInEditMode(frame, "TOP", 5, -40)
+        client:loadLayout("Raid")
+        assert.are.same({ "CENTER", 0, -235 }, { frame:GetPoint(1) })
+        client:loadLayout("Modern")
+        assert.are.same({ "TOP", 5, -40 }, { frame:GetPoint(1) })
+        local width = client:editModeSetting(frame, "Width")
+        width.set("Modern", 240)
+        assert.are.equal(240, width.get("Modern"))
+        client:advance(1)
+        assert.are.equal(240, frame.width)
+    end)
+
+    it("moves an example in Edit Mode, and shows the real thing after", function()
+        client:absorb(0)
+        client:enterEditMode()
+        assert.is_nil(live(), "no real icons behind the example")
+        local before = tracker.bar.value
+        assert.is_true(tracker.gate.value >= 1)
+        client:advance(2)
+        assert.is_true(tracker.bar.value < before, "goes down")
+        client:absorb(77)
+        assert.are_not.equal(77, tracker.bar.value)
+        local example = tracker.examples[1]
+        assert.is_true(example.button.shown)
+        assert.is_string(example.time.text)
+        assert.are.equal("icon 17", example.icon.texture)
+        client:advance(20)
+        client:editModeSetting(tracker.frame, "Icon size").set("Modern", 40)
+        client:advance(1)
+        assert.are.equal(40, example.button.width, "the example follows the sliders")
+        client:exitEditMode()
+        assert.are.equal(77, tracker.bar.value)
+        assert.is_false(example.button.shown)
+        client:advance(1)
+        assert.is_table(live())
+    end)
+
+    it("ends Edit Mode's example when a fight starts, before the game locks it", function()
+        client:enterEditMode()
+        client:fire("PLAYER_REGEN_DISABLED")
+        client.inCombat = true
+        assert.is_false(tracker.examples[1].button.shown)
+        assert.is_table(live())
+        client:exitEditMode()
+        client:absorb(55)
+        assert.are.equal(55, tracker.bar.value)
+    end)
+
+    it("shows the example by command too, until combat", function()
+        client:slash("test")
+        assert.is_true(tracker.examples[1].button.shown)
+        client:slash("test")
+        assert.is_false(tracker.examples[1].button.shown)
+        client:slash("test")
+        client:fire("PLAYER_REGEN_DISABLED")
+        assert.is_false(tracker.examples[1].button.shown)
+        assert.is_table(live(), "back before the fight locks it out")
+    end)
+end)
+
+describe("the shields", function()
+    it("are each listed once, and named after the game's own spell", function()
+        local client = NewClient():login()
+        local seen = {}
+        for _, shield in ipairs(client.Addon.SHIELDS) do
+            for _, id in ipairs(shield.spells) do
+                assert.is_nil(seen[id], id)
+                seen[id] = shield.key
+            end
+        end
+        assert.are.equal("PRIEST Spell 17", client.Addon.ShieldName(client.Addon.SHIELDS[1]))
+        assert.are.equal(
+            "Items and other shields",
+            client.Addon.ShieldName(client.Addon.SHIELDS[#client.Addon.SHIELDS])
+        )
+    end)
+end)
+
+describe("the general page", function()
+    it("sets what the tracker shows", function()
+        local client = NewClient():login()
+        local Addon = client.Addon
+        local function general()
+            return LibStub("AceConfigRegistry-3.0"):GetOptionsTable(TOC_NAME, "dialog", "test-1").args.general.args
+        end
+        local bar, icons, shields = general().bar.args, general().icons.args, general().shields
+        assert.are.equal(180, bar.width.get({ "width" }))
+        bar.width.set({ "width" }, 200)
+        assert.are.equal(200, Addon.db.profile.width)
+        assert.are.equal(30, bar.full.get({ "full" }))
+        assert.is_true(icons.icons.get({ "icons" }))
+        bar.color.set(nil, 1, 0, 0)
+        assert.are.same({ 1, 0, 0 }, { bar.color.get() })
+        assert.is_string(bar.texture.get({ "texture" }))
+        assert.is_table(bar.texture.values())
+        bar.texture.set({ "texture" }, "Solid")
+        assert.are.equal("Solid", bar.texture.get({ "texture" }))
+        assert.is_true(shields.get(nil, "fireWard"))
+        shields.set(nil, "fireWard", false)
+        assert.is_false(shields.get(nil, "fireWard"))
+        assert.are.equal("MAGE Spell 543", shields.values().fireWard)
+        general().test.func()
+        assert.is_true(Addon.tracker.examples[1].button.shown)
+        client:advance(1)
+        assert.are.same({}, client.errors)
+    end)
+end)

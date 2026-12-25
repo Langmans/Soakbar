@@ -1,0 +1,283 @@
+local addonName, ns = ...
+
+-- The options, in the game's own AddOns settings and in a window of their own (`options` of the
+-- slash command): the general page, then Profiles.
+
+---@type Addon
+local Addon = ns
+local L = Addon.L
+---@type LibSharedMedia-3.0
+local LSM = LibStub("LibSharedMedia-3.0")
+
+-- The entries of AceDBOptions' own Profiles page. AceDBOptions hands every addon the same args
+-- table, and other addons write into it, so only these are copied.
+local PROFILE_OPTIONS = {
+    "desc",
+    "descreset",
+    "reset",
+    "current",
+    "choosedesc",
+    "new",
+    "choose",
+    "copydesc",
+    "copyfrom",
+    "deldesc",
+    "delete",
+}
+
+-- The options' own window: the size it opens at and the least it can be dragged to. AceGUI's
+-- frames are shared between addons, so its own least size comes back when the window closes.
+local WINDOW_WIDTH, WINDOW_HEIGHT = 560, 520
+local MIN_WIDTH, MIN_HEIGHT = 460, 400
+local ACEGUI_MIN_WIDTH, ACEGUI_MIN_HEIGHT = 400, 200
+
+-- The AceGUI frames the window has been on, each hooked once.
+---@type table<Frame, true>
+local hookedFrames = {}
+
+---Gives a frame the window closed on back AceGUI's own least size.
+---@param frame Frame
+local function ResetBounds(frame)
+    frame:SetResizeBounds(ACEGUI_MIN_WIDTH, ACEGUI_MIN_HEIGHT)
+end
+
+---The Profiles page: AceDBOptions' group with a copy of only its own entries.
+---@return table
+local function ProfileOptions()
+    local shared = LibStub("AceDBOptions-3.0"):GetOptionsTable(Addon.db)
+    -- GetOptionsTable always sets args.
+    local sharedArgs = shared.args --[[@as table<string, AceConfig.OptionsTable>]]
+    ---@type table<string, AceConfig.OptionsTable>
+    local args = {}
+    for _, key in ipairs(PROFILE_OPTIONS) do
+        args[key] = sharedArgs[key]
+    end
+    return { type = "group", name = shared.name, desc = shared.desc, handler = shared.handler, order = 100, args = args }
+end
+
+---An option kept in the profile under its own name.
+---@param option table
+---@return table option
+local function Setting(option)
+    ---@param info table AceConfig's
+    ---@return boolean|number|string
+    option.get = function(info)
+        return Addon.db.profile[info[#info]] --[[@as boolean|number|string]]
+    end
+    ---@param info table AceConfig's
+    ---@param value boolean|number|string
+    option.set = function(info, value)
+        Addon:Set(info[#info], value)
+    end
+    return option
+end
+
+---A choice of what other addons share, with what is used now chosen.
+---@param kind string LibSharedMedia's
+---@param key "texture"|"font" the profile's
+---@param name string
+---@param order number
+---@return table option
+local function MediaOption(kind, key, name, order)
+    return {
+        type = "select",
+        name = name,
+        desc = L.MEDIA_DESC,
+        order = order,
+        ---@return table<string, string>
+        values = function()
+            ---@type table<string, string>
+            local values = {}
+            for _, medium in ipairs(LSM:List(kind)) do
+                values[medium] = medium
+            end
+            return values
+        end,
+        ---@return string
+        get = function()
+            return Addon.db.profile[key] or Addon.DefaultMedium(kind)
+        end,
+        ---@param _ table AceConfig's info
+        ---@param value string
+        set = function(_, value)
+            Addon:Set(key, value)
+        end,
+    }
+end
+
+---@param key string
+---@param order number
+---@return table option
+local function SliderOption(key, order)
+    local slider = Addon.SLIDERS[key]
+    return Setting({
+        type = "range",
+        name = slider.name,
+        order = order,
+        min = slider.min,
+        max = slider.max,
+        step = slider.step,
+    })
+end
+
+---@param name string
+---@param order number
+---@param args table<string, table>
+---@return table option
+local function Box(name, order, args)
+    return { type = "group", inline = true, name = name, order = order, args = args }
+end
+
+---The general page's own entries.
+---@return table<string, table>
+local function TrackerOptions()
+    return {
+        desc = { type = "description", name = L.GENERAL_DESC, order = 1 },
+        test = {
+            type = "execute",
+            name = L.TEST,
+            desc = L.TEST_DESC,
+            order = 2,
+            func = function()
+                Addon:ToggleTest()
+            end,
+        },
+        bar = Box(L.BAR, 3, {
+            width = SliderOption("width", 1),
+            height = SliderOption("height", 2),
+            full = Setting({
+                type = "range",
+                name = L.FULL,
+                desc = L.FULL_DESC,
+                order = 3,
+                min = 5,
+                max = 100,
+                step = 5,
+            }),
+            texture = MediaOption("statusbar", "texture", L.TEXTURE, 4),
+            color = {
+                type = "color",
+                name = L.COLOR,
+                order = 5,
+                ---@return number, number, number
+                get = function()
+                    local color = Addon.db.profile.color
+                    return color[1], color[2], color[3]
+                end,
+                ---@param _ table AceConfig's info
+                ---@param r number
+                ---@param g number
+                ---@param b number
+                set = function(_, r, g, b)
+                    Addon:Set("color", { r, g, b })
+                end,
+            },
+        }),
+        text = Box(L.TEXT, 4, {
+            amount = Setting({ type = "toggle", name = L.AMOUNT, order = 1 }),
+            times = Setting({ type = "toggle", name = L.TIMES, order = 2 }),
+            font = MediaOption("font", "font", L.FONT, 3),
+            fontSize = SliderOption("fontSize", 4),
+            outline = Setting({
+                type = "select",
+                name = L.OUTLINE,
+                order = 5,
+                values = { none = L.OUTLINE_NONE, thin = L.OUTLINE_THIN, thick = L.OUTLINE_THICK },
+                sorting = { "none", "thin", "thick" },
+            }),
+        }),
+        icons = Box(L.ICONS, 5, {
+            icons = Setting({ type = "toggle", name = L.SHOW_ICONS, order = 1 }),
+            iconSize = SliderOption("iconSize", 2),
+        }),
+        shields = {
+            type = "multiselect",
+            name = L.SHIELDS,
+            desc = L.SHIELDS_DESC,
+            order = 6,
+            ---@return table<string, string>
+            values = function()
+                ---@type table<string, string>
+                local values = {}
+                for _, shield in ipairs(Addon.SHIELDS) do
+                    values[shield.key] = Addon.ShieldName(shield)
+                end
+                return values
+            end,
+            ---@param _ table AceConfig's info
+            ---@param key string
+            ---@return boolean
+            get = function(_, key)
+                return not Addon.db.profile.hidden[key]
+            end,
+            ---@param _ table AceConfig's info
+            ---@param key string
+            ---@param shown boolean
+            set = function(_, key, shown)
+                Addon:ShowShield(key, shown)
+            end,
+        },
+    }
+end
+
+---@return table
+function Addon:GetOptionsTable()
+    local general = TrackerOptions()
+    -- Only in a copy straight from the repository (Core\Dev.lua).
+    general.dev = Addon.DevOptions and Addon:DevOptions() or nil
+    return {
+        type = "group",
+        name = addonName,
+        childGroups = "tab",
+        args = {
+            general = {
+                type = "group",
+                name = L.GENERAL,
+                order = 1,
+                args = general,
+            },
+            profiles = ProfileOptions(),
+        },
+    }
+end
+
+function Addon:SetupOptions()
+    LibStub("AceConfig-3.0"):RegisterOptionsTable(addonName, function()
+        return self:GetOptionsTable()
+    end)
+    local dialog = LibStub("AceConfigDialog-3.0")
+    dialog:SetDefaultSize(addonName, WINDOW_WIDTH, WINDOW_HEIGHT)
+    dialog:AddToBlizOptions(addonName, addonName, nil, "general")
+    -- Every other tab becomes a page under it, in the window's order.
+    ---@type table<string, { name: string, order: number }>
+    local tabs = self:GetOptionsTable().args
+    ---@type string[]
+    local keys = {}
+    for key in pairs(tabs) do
+        if key ~= "general" then keys[#keys + 1] = key end
+    end
+    ---@param a string
+    ---@param b string
+    table.sort(keys, function(a, b)
+        return tabs[a].order < tabs[b].order
+    end)
+    for _, key in ipairs(keys) do
+        dialog:AddToBlizOptions(addonName, tabs[key].name, addonName, key)
+    end
+end
+
+---Opens the options in their own window, which can be moved and resized, or closes it when open.
+function Addon:OpenOptions()
+    local dialog = LibStub("AceConfigDialog-3.0")
+    if dialog.OpenFrames[addonName] then
+        dialog:Close(addonName)
+        return
+    end
+    dialog:Open(addonName)
+    local frame = dialog.OpenFrames[addonName].frame --[[@as Frame]]
+    frame:SetResizeBounds(MIN_WIDTH, MIN_HEIGHT)
+    if not hookedFrames[frame] then
+        hookedFrames[frame] = true
+        frame:HookScript("OnHide", ResetBounds)
+    end
+end
