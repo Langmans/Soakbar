@@ -38,12 +38,14 @@ Addon.DEFAULTS = {
         fontSize = 12,
         outline = "thin",
         icons = true,
-        iconSize = 28,
+        iconSize = 20,
+        names = true,
         times = true,
         places = {},
         hidden = { sealOfFury = true }, -- a little on every hit
     },
-    global = {},
+    -- ElvUI profile -> what its aura bars had before (AuraBars.lua).
+    global = { auraBars = {} },
 }
 
 function Addon:OnInitialize()

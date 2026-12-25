@@ -14,6 +14,8 @@
 ---@field DefaultMedium fun(kind: string): string what is used when nothing is chosen, by LibSharedMedia's name
 ---@field OUTLINES table<string, string>
 ---@field ShieldName fun(shield: AddonShield): string
+---@field ShownSpells fun(): table<number, boolean>
+---@field HasAuraBars fun(): boolean
 ---@field DrawBox fun(frame: Frame)
 ---@field tracker AddonTracker
 ---@field DevOptions? fun(self: Addon): table only in a copy straight from the repository
@@ -53,11 +55,13 @@
 ---@field button Frame
 ---@field icon Texture
 ---@field bar StatusBar the time left
+---@field name FontString
 ---@field time FontString
 
 ---Forever's aura container (CustomAuraContainerTemplate), as far as this addon uses it.
 ---@class AddonAuraContainer: Frame
 ---@field SetUnit fun(self: AddonAuraContainer, unit: string)
+---@field SetFlowLayoutAxis fun(self: AddonAuraContainer, axis: number)
 ---@field SetEnabled fun(self: AddonAuraContainer, on: boolean)
 ---@field SetEditModePreviewEnabled fun(self: AddonAuraContainer, on: boolean)
 ---@field AddAuraGroup fun(self: AddonAuraContainer, key: string, filter: string, options: table)
@@ -65,6 +69,7 @@
 
 ---@class AddonAuraButton: Frame
 ---@field SetIcon fun(self: AddonAuraButton, icon: Texture)
+---@field SetSpellName fun(self: AddonAuraButton, name: FontString)
 ---@field SetDurationText fun(self: AddonAuraButton, text: FontString)
 ---@field SetDurationBar fun(self: AddonAuraButton, bar: StatusBar, options: { direction: number })
 
@@ -74,6 +79,33 @@
 
 ---@class AddonElvEngine
 ---@field media AddonElvMedia
+---How many filter groups an aura bar has.
+---@field filterMax? number
+---@field GetModule fun(self: AddonElvEngine, name: string): AddonElvUnitFrames
+---@field data { GetCurrentProfile: fun(self: table): string }
+---@field public private { unitframe: { enable: boolean } }
+---@field db { unitframe: { units: table<string, { aurabar: { friendlyFilter: { filterLists: table<string, AddonElvGroup> } } }> } }
+---@field global { unitframe: { aurafilters: table<string, AddonElvFilter> } }
+
+---@class AddonElvUnitFrames
+---@field CreateAndUpdateUF fun(self: AddonElvUnitFrames, unit: string)
+
+---@class AddonElvGroup
+---@field enable boolean
+---@field useBlocklist boolean
+---@field blockList string an aura filter's name
+
+---@class AddonElvSpell
+---@field enable boolean
+---@field priority number
+
+---@class AddonElvFilter
+---@field type string
+---@field spells table<number|string, AddonElvSpell>
+
+---@class AddonAuraBarsBefore
+---@field useBlocklist boolean
+---@field blockList string
 
 ---ElvUI's global: its engine in [1]; nil when it is not loaded.
 ---@type AddonElvEngine[]?
@@ -97,12 +129,14 @@ ElvUI = nil
 ---@field fontSize number
 ---@field outline string
 ---@field icons boolean
+---@field names boolean
 ---@field iconSize number
 ---@field times boolean
 ---@field places table<string, AddonPlace>
 ---@field hidden table<string, boolean>
 
 ---@class AddonGlobal
+---@field auraBars table<string, table<string, AddonAuraBarsBefore>> ElvUI profile -> filter group -> what it had
 ---@field dev? AddonDevData
 
 ---@class AddonDevData

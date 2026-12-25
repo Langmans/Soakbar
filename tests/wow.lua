@@ -411,7 +411,40 @@ function NewClient(opts)
             self.elvTemplate, self.ignoreUpdates = template, ignoreUpdates
         end
     end
-    ElvUI = opts.elvui and { { media = { normTex = "elv-bar", normFont = "elv-font" } } } or nil
+    -- ElvUI's engine: its look, and the filter groups of the player's aura bars, of which only the first is on.
+    -- client.elvUpdated: how often its player frame was set up again; client.elvProfile: its profile's name.
+    ElvUI = nil
+    if opts.elvui then
+        client.elvUpdated, client.elvProfile = 0, "DPS"
+        local lists = {}
+        for index = 1, 8 do
+            lists["group" .. index] = { enable = index == 1, useBlocklist = false, blockList = "Blacklist" }
+        end
+        local unitFrames = {
+            CreateAndUpdateUF = function(_, unit)
+                assert(unit == "player" and not client.inCombat)
+                client.elvUpdated = client.elvUpdated + 1
+            end,
+        }
+        ElvUI = {
+            {
+                media = { normTex = "elv-bar", normFont = "elv-font" },
+                filterMax = 8,
+                global = { unitframe = { aurafilters = { Blacklist = { type = "Blacklist", spells = {} } } } },
+                data = {
+                    GetCurrentProfile = function()
+                        return client.elvProfile
+                    end,
+                },
+                db = { unitframe = { units = { player = { aurabar = { friendlyFilter = { filterLists = lists } } } } } },
+                private = { unitframe = { enable = true } },
+                GetModule = function(_, name)
+                    assert(name == "UnitFrames")
+                    return unitFrames
+                end,
+            },
+        }
+    end
 
     -- client.absorbs, client.maxHealth: what the game says of the player, SECRET when it hides them.
     client.absorbs, client.maxHealth = 0, 1000
@@ -461,13 +494,22 @@ function NewClient(opts)
     -- with what it was given to draw in. As in the game they are made out of combat, and a button is closed
     -- to the addon once it is made.
     client.containers = {}
-    local DRAWN = { SetIcon = "Texture", SetDurationText = "FontString", SetDurationBar = "StatusBar" }
+    AnchorUtil = { FlowLayoutAxis = { Horizontal = "across", Vertical = "down" } }
+    local DRAWN = {
+        SetIcon = "Texture",
+        SetDurationText = "FontString",
+        SetDurationBar = "StatusBar",
+        SetSpellName = "FontString",
+    }
     local function makeContainer(container)
         assert(not client.inCombat, "a container in combat")
         client.containers[#client.containers + 1] = container
         container.on, container.updates = false, 0
         function container:SetUnit(unit)
             self.unit = unit
+        end
+        function container:SetFlowLayoutAxis(axis)
+            self.axis = axis
         end
         function container:SetEnabled(on)
             self.on = on

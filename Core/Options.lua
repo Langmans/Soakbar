@@ -197,7 +197,32 @@ local function TrackerOptions()
         }),
         icons = Box(L.ICONS, 5, {
             icons = Setting({ type = "toggle", name = L.SHOW_ICONS, order = 1 }),
+            names = Setting({ type = "toggle", name = L.NAMES, desc = L.NAMES_DESC, order = 1.5 }),
             iconSize = SliderOption("iconSize", 2),
+            auraBars = {
+                type = "toggle",
+                name = L.AURA_BARS,
+                desc = L.AURA_BARS_DESC,
+                order = 3,
+                width = "full",
+                ---@return boolean
+                hidden = function()
+                    return not Addon.HasAuraBars()
+                end,
+                ---@return boolean
+                disabled = function()
+                    return InCombatLockdown()
+                end,
+                ---@return boolean
+                get = function()
+                    return Addon:HidesOnAuraBars()
+                end,
+                ---@param _ table AceConfig's info
+                ---@param on boolean
+                set = function(_, on)
+                    Addon:HideOnAuraBars(on)
+                end,
+            },
         }),
         shields = {
             type = "multiselect",

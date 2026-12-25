@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- A bar with what your shields still take together, and under it an icon per shield with its time. In combat
+-- A bar with what your shields still take together, and under it a row per shield: icon, name and time. In combat
 -- the game hides both from addons, but draws them: a bar may be given a hidden number, and an aura container
 -- shows the buffs it is told to look for. So nothing here asks whether there is a shield. The gate does: a bar
 -- one point long that the game fills whole once your shields take more than its start. All the rest hangs in a
@@ -17,7 +17,8 @@ Addon.tracker = tracker
 
 local LAYOUT_DELAY = 0.3 -- seconds to gather a burst of changes to the settings
 local GAP = 4 -- between the bar and the icons, and between two icons
-local TIME_HEIGHT = 3 -- of the bar with the time in an icon
+local TIME_HEIGHT = 3 -- of the bar with the time in an icon without a name
+local TIME_WIDTH = 3 -- what the seconds get at the end of a row, in letters
 local MOST_ICONS = 6
 local GROUP = "shields"
 local GATE_HEIGHT = 60 -- more than the highest bar
@@ -73,23 +74,41 @@ local function MakeIcon(button)
     box:SetAllPoints(button)
     Addon.DrawBox(box)
     local icon = box:CreateTexture(nil, "ARTWORK")
-    icon:SetPoint("TOPLEFT", 1, -1)
-    icon:SetPoint("BOTTOMRIGHT", -1, 1)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     local bar = CreateFrame("StatusBar", nil, box)
-    bar:SetPoint("BOTTOMLEFT", 1, 1)
-    bar:SetPoint("BOTTOMRIGHT", -1, 1)
-    bar:SetHeight(TIME_HEIGHT)
-    local time = bar:CreateFontString(nil, "OVERLAY")
-    time:SetPoint("CENTER", box)
-    return { button = button, icon = icon, bar = bar, time = time }
+    local name = bar:CreateFontString(nil, "OVERLAY")
+    name:SetJustifyH("LEFT")
+    name:SetWordWrap(false)
+    return { button = button, icon = icon, bar = bar, name = name, time = bar:CreateFontString(nil, "OVERLAY") }
 end
 
----Dresses an icon in the settings.
+---How wide a shield is: a whole row with its name, or the icon alone.
+---@return number
+local function IconWidth()
+    local profile = Addon.db.profile
+    return profile.names and profile.width or profile.iconSize
+end
+
+---Dresses an icon in the settings: with a name its bar is the rest of the row, without one a line over its foot.
 ---@param icon AddonIcon
 local function StyleIcon(icon)
     local profile = Addon.db.profile
-    icon.button:SetSize(profile.iconSize, profile.iconSize)
+    local names, size, button = profile.names, profile.iconSize, icon.button
+    button:SetSize(IconWidth(), size)
+    icon.icon:ClearAllPoints()
+    icon.icon:SetPoint("LEFT", button, 1, 0)
+    icon.icon:SetSize(size - 2, size - 2)
+    icon.bar:ClearAllPoints()
+    icon.bar:SetPoint("BOTTOMRIGHT", button, -1, 1)
+    icon.bar:SetPoint("TOPLEFT", button, "BOTTOMLEFT", names and size or 1, names and size - 1 or TIME_HEIGHT + 1)
+    icon.time:ClearAllPoints()
+    icon.time:SetPoint(names and "RIGHT" or "CENTER", button, names and -4 or 0, 0)
+    -- The time's own width is hidden in combat, so the name keeps clear of it by a fixed one.
+    icon.name:ClearAllPoints()
+    icon.name:SetPoint("LEFT", icon.bar, 4, 0)
+    icon.name:SetPoint("RIGHT", icon.bar, -TIME_WIDTH * profile.fontSize, 0)
+    icon.name:SetShown(names)
+    Addon:SetFont(icon.name, profile.fontSize)
     icon.bar:SetStatusBarTexture(Addon:BarTexture())
     icon.bar:SetStatusBarColor(unpack(profile.color))
     Addon:SetFont(icon.time, profile.fontSize)
@@ -98,7 +117,7 @@ end
 
 ---The spells to look for: of every shield you want to see.
 ---@return table<number, boolean>
-local function Spells()
+function Addon.ShownSpells()
     ---@type table<number, boolean>
     local spells = {}
     for _, shield in ipairs(Addon.SHIELDS) do
@@ -124,12 +143,13 @@ local function MakeIcons()
     local container = CreateFrame("AuraContainer", nil, tracker.frame, "CustomAuraContainerTemplate") --[[@as AddonAuraContainer]]
     container:SetPoint("TOPLEFT", tracker.frame, "BOTTOMLEFT", 0, -GAP)
     container:SetEditModePreviewEnabled(false)
+    container:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis[profile.names and "Vertical" or "Horizontal"])
     container:SetUnit("player")
     container:SetEnabled(false)
     container:AddAuraGroup(GROUP, "HELPFUL", {
-        candidateFilters = { includeSpellIDs = Spells() },
+        candidateFilters = { includeSpellIDs = Addon.ShownSpells() },
         maxFrameCount = MOST_ICONS,
-        layout = { elementWidth = profile.iconSize, elementHeight = profile.iconSize, elementSpacing = GAP },
+        layout = { elementWidth = IconWidth(), elementHeight = profile.iconSize, elementSpacing = GAP },
         ---@param button AddonAuraButton
         initializeFrame = function(button)
             button:EnableMouse(false)
@@ -137,6 +157,7 @@ local function MakeIcons()
             StyleIcon(icon)
             button:SetIcon(icon.icon)
             button:SetDurationBar(icon.bar, { direction = Enum.StatusBarTimerDirection.RemainingTime })
+            if profile.names then button:SetSpellName(icon.name) end
             if profile.times then button:SetDurationText(icon.time) end
         end,
     })
@@ -186,18 +207,24 @@ end
 ---@param on boolean
 local function LayoutExample(on)
     local profile = Addon.db.profile
+    local step = profile.iconSize + GAP
     for index, example in ipairs(EXAMPLES) do
+        local x, y = (index - 1) * step, 0
+        if profile.names then
+            x, y = 0, -x
+        end
         local icon = tracker.examples[index]
         if on and not icon then
             icon = MakeIcon(CreateFrame("Frame", nil, tracker.frame))
             icon.icon:SetTexture(C_Spell.GetSpellTexture(example.spell))
+            icon.name:SetText(C_Spell.GetSpellName(example.spell))
             icon.bar:SetMinMaxValues(0, 1)
             tracker.examples[index] = icon
         end
         if icon then
             StyleIcon(icon)
             icon.button:ClearAllPoints()
-            icon.button:SetPoint("TOPLEFT", tracker.frame, "BOTTOMLEFT", (index - 1) * (profile.iconSize + GAP), -GAP)
+            icon.button:SetPoint("TOPLEFT", tracker.frame, "BOTTOMLEFT", x, y - GAP)
             icon.button:SetShown(on and profile.icons)
         end
     end
@@ -221,6 +248,7 @@ function Addon:Layout()
     if late then return end
     self:StyleBar()
     MakeIcons()
+    self:UpdateAuraBars()
     LayoutExample(testing or editing)
     Update()
 end
