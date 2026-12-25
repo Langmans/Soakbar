@@ -137,7 +137,7 @@ end
 ---@return table<string, table>
 local function TrackerOptions()
     return {
-        desc = { type = "description", name = L.GENERAL_DESC, order = 1 },
+        desc = { type = "description", name = C_AddOns.GetAddOnMetadata(Addon.NAME, "Notes"), order = 1 },
         test = {
             type = "execute",
             name = L.TEST,

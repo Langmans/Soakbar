@@ -35,6 +35,10 @@ How much your absorb shields still take, and how long they last. In combat too.
   game's Edit Mode for each of its layouts. With an example to look at. It starts below your
   character, and below the rings of [Lightsworn](https://github.com/Langmans/Lightsworn)'s Combat Tracker.
 
+## Options
+
+![The options of Soakbar: Show an example; Shape; Width; Height; Full at % of health; Show above % of health; Texture; Colour; Amount; Seconds per shield; Font; Text size; and more](docs/options.svg)
+
 ## The shields it knows
 
 | From | |
