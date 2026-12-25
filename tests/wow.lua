@@ -400,6 +400,12 @@ function NewClient(opts)
     function Region:SetTexture(texture)
         self.texture = texture
     end
+    function Region:CreateMaskTexture()
+        return newRegion({ parent = self, kind = "MaskTexture" })
+    end
+    function Region:AddMaskTexture(mask)
+        assert(mask.kind == "MaskTexture")
+    end
     function Region:SetAllPoints(to)
         self.points = { { "ALL", to or self.parent } }
     end
@@ -494,7 +500,11 @@ function NewClient(opts)
     -- with what it was given to draw in. As in the game they are made out of combat, and a button is closed
     -- to the addon once it is made.
     client.containers = {}
-    AnchorUtil = { FlowLayoutAxis = { Horizontal = "across", Vertical = "down" } }
+    AnchorUtil = {
+        FlowLayoutAxis = { Horizontal = "across", Vertical = "down" },
+        FlowDirection = { Left = "left", Right = "right", Down = "down" },
+    }
+    AuraContainerSortMethod = { Default = 0, Expiration = 4 }
     local DRAWN = {
         SetIcon = "Texture",
         SetDurationText = "FontString",
@@ -510,6 +520,9 @@ function NewClient(opts)
         end
         function container:SetFlowLayoutAxis(axis)
             self.axis = axis
+        end
+        function container:SetFlowLayoutAnchorPoint(point)
+            self.anchorPoint = point
         end
         function container:SetEnabled(on)
             self.on = on

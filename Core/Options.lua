@@ -107,8 +107,9 @@ end
 
 ---@param key string
 ---@param order number
+---@param arc boolean? only for the half circle, or only for the bar
 ---@return table option
-local function SliderOption(key, order)
+local function SliderOption(key, order, arc)
     local slider = Addon.SLIDERS[key]
     return Setting({
         type = "range",
@@ -117,6 +118,10 @@ local function SliderOption(key, order)
         min = slider.min,
         max = slider.max,
         step = slider.step,
+        ---@return boolean
+        hidden = function()
+            return arc ~= nil and arc == (Addon:ArcSide() == nil)
+        end,
     })
 end
 
@@ -143,8 +148,17 @@ local function TrackerOptions()
             end,
         },
         bar = Box(L.BAR, 3, {
+            shape = Setting({
+                type = "select",
+                name = L.SHAPE,
+                desc = L.SHAPE_DESC,
+                order = 0.5,
+                values = { bar = L.SHAPE_BAR, arcLeft = L.SHAPE_LEFT, arcRight = L.SHAPE_RIGHT },
+                sorting = { "bar", "arcLeft", "arcRight" },
+            }),
+            radius = SliderOption("radius", 1, true),
             width = SliderOption("width", 1),
-            height = SliderOption("height", 2),
+            height = SliderOption("height", 2, false),
             full = Setting({
                 type = "range",
                 name = L.FULL,

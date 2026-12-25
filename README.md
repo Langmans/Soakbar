@@ -7,12 +7,18 @@
 
 How much your absorb shields still take, and how long they last. In combat too.
 
+![The half circle and the bar, each with two shields under it](docs/shapes.png)
+
+*Drawn after the addon's own measures, not a screenshot. The six textures, in different colours:*
+
 ![Six bar textures in different colours](docs/textures.png)
 
 - **The bar:** what all shields on you take together, yours and those of others, as an amount and as a share of your
   health. Full at 30% to begin with. Without a shield there is no bar, nor below 2%: the little shields of Seal of Fury
   would have it blink all the time.
 - **The rows:** one for every shield on you, with its icon, its name and the seconds it still lasts. Or the icons alone.
+- **Or a half circle:** left or right of your character, in the shape of Lightsworn's Combat Tracker and round it. Its
+  fill is what your shields take, the light line along its edge the time of the one that runs out first.
 - **The look:** ElvUI's own when you have it, plain otherwise, and a switch that leaves these shields out of ElvUI's aura bars. Texture and font from LibSharedMedia, and six painted
   textures of its own that other addons can use as well. They are grey: the colour you choose goes over them.
 - **The place:** in the game's Edit Mode, for each of its layouts, with an example to look at. It starts below your

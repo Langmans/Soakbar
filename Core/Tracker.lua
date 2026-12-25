@@ -21,7 +21,7 @@ local TIME_HEIGHT = 3 -- of the bar with the time in an icon without a name
 local TIME_WIDTH = 3 -- what the seconds get at the end of a row, in letters
 local MOST_ICONS = 6
 local GROUP = "shields"
-local GATE_HEIGHT = 60 -- more than the highest bar
+local GATE_ROOM = 40 -- what the gate is higher than the tracker, for text that sticks out
 
 -- The example: three shields that run out, over and over.
 local EXAMPLES = {
@@ -50,8 +50,10 @@ local function ShowAmount(amount)
     local most = full
     if Readable(amount) and amount > full then most = amount end
     tracker.gate:SetValue(amount)
-    tracker.bar:SetMinMaxValues(0, most)
-    tracker.bar:SetValue(amount)
+    for _, bar in ipairs(tracker.levels) do
+        bar:SetMinMaxValues(0, most)
+        bar:SetValue(amount)
+    end
     tracker.amount:SetText(AbbreviateNumbers(amount))
 end
 
@@ -130,24 +132,76 @@ function Addon.ShownSpells()
     return spells
 end
 
----Has the game show the icons. A button cannot be changed once it is made, so another look means a new
+---Where the rows begin: under the bar, or past the lower end of a half circle, away from the character.
+---@return "TOPLEFT"|"TOPRIGHT" point of the rows
+---@return "BOTTOMLEFT"|"BOTTOMRIGHT" to of the tracker
+---@return number x
+---@return number y
+local function RowsStart()
+    local side, inset, radius = Addon:ArcSide(), Addon.ARC_INSET, Addon.db.profile.radius
+    if not side then return "TOPLEFT", "BOTTOMLEFT", 0, -GAP end
+    local x, y = side * inset.x * radius, inset.y * radius - GAP
+    if side < 0 then return "TOPRIGHT", "BOTTOMRIGHT", x, y end
+    return "TOPLEFT", "BOTTOMLEFT", x, y
+end
+
+---Has the game draw some of the shields. A button cannot be changed once it is made, so another look means a new
 ---container.
-local function MakeIcons()
-    local profile = Addon.db.profile
-    if tracker.container then
-        tracker.container:SetEnabled(false)
-        tracker.container:Hide()
-        tracker.container = nil
-    end
-    if testing or editing or not profile.icons then return end
+---@param options table the group's
+---@return AddonAuraContainer
+local function Container(options)
     local container = CreateFrame("AuraContainer", nil, tracker.frame, "CustomAuraContainerTemplate") --[[@as AddonAuraContainer]]
-    container:SetPoint("TOPLEFT", tracker.frame, "BOTTOMLEFT", 0, -GAP)
+    local point, to, x, y = RowsStart()
+    container:SetPoint(point, tracker.frame, to, x, y)
     container:SetEditModePreviewEnabled(false)
-    container:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis[profile.names and "Vertical" or "Horizontal"])
+    container:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis[Addon.db.profile.names and "Vertical" or "Horizontal"])
+    container:SetFlowLayoutAnchorPoint(point)
+    container:SetFlowLayoutGrowthDirection(
+        AnchorUtil.FlowDirection[point == "TOPRIGHT" and "Left" or "Right"],
+        AnchorUtil.FlowDirection.Down
+    )
     container:SetUnit("player")
     container:SetEnabled(false)
-    container:AddAuraGroup(GROUP, "HELPFUL", {
-        candidateFilters = { includeSpellIDs = Addon.ShownSpells() },
+    options.candidateFilters = { includeSpellIDs = Addon.ShownSpells() }
+    container:AddAuraGroup(GROUP, "HELPFUL", options)
+    container:SetEnabled(true)
+    container:UpdateAllAuras()
+    return container
+end
+
+---@param container AddonAuraContainer?
+local function Drop(container)
+    if not container then return end
+    container:SetEnabled(false)
+    container:Hide()
+end
+
+---Has the game show the time of the shield that runs out first along the half circle.
+local function MakeRim()
+    Drop(tracker.rim)
+    tracker.rim = nil
+    if testing or editing or not Addon:ArcSide() or not Addon.db.profile.times then return end
+    tracker.rim = Container({
+        maxFrameCount = 1,
+        sortMethod = AuraContainerSortMethod.Expiration,
+        ---@param button AddonAuraButton
+        initializeFrame = function(button)
+            button:EnableMouse(false)
+            button:SetSize(1, 1)
+            local rim = Addon.MakeRim(button)
+            Addon:StyleRim(rim)
+            button:SetDurationBar(rim.bar, { direction = Enum.StatusBarTimerDirection.RemainingTime })
+        end,
+    })
+end
+
+---Has the game show a row or an icon per shield.
+local function MakeIcons()
+    local profile = Addon.db.profile
+    Drop(tracker.container)
+    tracker.container = nil
+    if testing or editing or not profile.icons then return end
+    tracker.container = Container({
         maxFrameCount = MOST_ICONS,
         layout = { elementWidth = IconWidth(), elementHeight = profile.iconSize, elementSpacing = GAP },
         ---@param button AddonAuraButton
@@ -161,9 +215,6 @@ local function MakeIcons()
             if profile.times then button:SetDurationText(icon.time) end
         end,
     })
-    container:SetEnabled(true)
-    container:UpdateAllAuras()
-    tracker.container = container
 end
 
 ---A new layout a little later, once for all changes until then.
@@ -192,14 +243,18 @@ end
 
 ---Moves the example on: every shield goes down with its time, and starts anew.
 local function MoveExample()
-    local left = 0
+    local left, soonest, rim = 0, math.huge, 0
     for index, example in ipairs(EXAMPLES) do
         local share = 1 - (GetTime() - started) % example.seconds / example.seconds
         left = left + share * example.amount
+        if share * example.seconds < soonest then
+            soonest, rim = share * example.seconds, share
+        end
         local icon = tracker.examples[index]
         icon.bar:SetValue(share)
         icon.time:SetText(("%d"):format(math.ceil(share * example.seconds)))
     end
+    if tracker.arc.example then tracker.arc.example.bar:SetValue(rim) end
     ShowAmount(math.floor(full * left + 0.5))
 end
 
@@ -208,10 +263,13 @@ end
 local function LayoutExample(on)
     local profile = Addon.db.profile
     local step = profile.iconSize + GAP
+    local point, to, startX, startY = RowsStart()
     for index, example in ipairs(EXAMPLES) do
         local x, y = (index - 1) * step, 0
         if profile.names then
             x, y = 0, -x
+        elseif point == "TOPRIGHT" then
+            x = -x
         end
         local icon = tracker.examples[index]
         if on and not icon then
@@ -224,22 +282,52 @@ local function LayoutExample(on)
         if icon then
             StyleIcon(icon)
             icon.button:ClearAllPoints()
-            icon.button:SetPoint("TOPLEFT", tracker.frame, "BOTTOMLEFT", x, y - GAP)
+            icon.button:SetPoint(point, tracker.frame, to, startX + x, startY + y)
             icon.button:SetShown(on and profile.icons)
         end
+    end
+    local arc = tracker.arc
+    if on and not arc.example then
+        arc.example = Addon.MakeRim(arc.frame)
+        arc.example.bar:SetMinMaxValues(0, 1)
+        Addon:StyleRim(arc.example)
+    end
+    if arc.example then
+        arc.example.bar:SetShown(on)
+        arc.example.line:SetShown(on and profile.times)
     end
     tracker.frame:SetScript("OnUpdate", on and MoveExample or nil)
 end
 
----Dresses the bar in the settings.
+---Dresses the bar or the half circle in the settings, and puts it in its place.
 function Addon:StyleBar()
-    local profile = self.db.profile
-    tracker.frame:SetSize(profile.width, profile.height)
-    tracker.gate:SetWidth(profile.width)
+    local profile, side, amount = self.db.profile, self:ArcSide(), tracker.amount
+    local width, height = profile.width, profile.height
+    if side then
+        width, height = self.ArcSize(profile.radius)
+    end
+    tracker.frame:SetSize(width, height)
+    tracker.gate:SetSize(width, height + GATE_ROOM)
+    tracker.box:SetShown(not side)
+    self:StyleArc()
+    amount:ClearAllPoints()
+    if side then
+        -- Above the upper end.
+        local x, y = side * self.ARC_INSET.x * profile.radius, -self.ARC_INSET.y * profile.radius
+        amount:SetPoint(
+            side < 0 and "BOTTOMRIGHT" or "BOTTOMLEFT",
+            tracker.frame,
+            side < 0 and "TOPRIGHT" or "TOPLEFT",
+            x,
+            y
+        )
+    else
+        amount:SetPoint("CENTER", tracker.frame)
+    end
     tracker.bar:SetStatusBarTexture(self:BarTexture())
     tracker.bar:SetStatusBarColor(unpack(profile.color))
-    self:SetFont(tracker.amount, profile.fontSize)
-    tracker.amount:SetShown(profile.amount)
+    self:SetFont(amount, profile.fontSize)
+    amount:SetShown(profile.amount)
 end
 
 ---Brings everything in line with the settings. In combat the icons cannot be made: its end does it then.
@@ -247,7 +335,9 @@ function Addon:Layout()
     late = InCombatLockdown()
     if late then return end
     self:StyleBar()
+    self:Place()
     MakeIcons()
+    MakeRim()
     self:UpdateAuraBars()
     LayoutExample(testing or editing)
     Update()
@@ -275,7 +365,6 @@ end
 
 ---Another profile, or this one anew.
 function Addon:OnProfile()
-    self:Place()
     self:QueueLayout()
 end
 
@@ -285,7 +374,6 @@ function Addon:OnEnable()
     frame:SetFrameStrata("LOW")
     local gate = CreateFrame("StatusBar", nil, frame)
     gate:SetPoint("CENTER")
-    gate:SetHeight(GATE_HEIGHT)
     gate:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     gate:SetStatusBarColor(0, 0, 0, 0)
     local clip = CreateFrame("Frame", nil, frame)
@@ -297,8 +385,14 @@ function Addon:OnEnable()
     local bar = CreateFrame("StatusBar", nil, box)
     bar:SetPoint("TOPLEFT", box, 1, -1)
     bar:SetPoint("BOTTOMRIGHT", box, -1, 1)
-    local amount = bar:CreateFontString(nil, "OVERLAY")
-    amount:SetPoint("CENTER")
+    tracker.frame = frame
+    local arc = self.MakeArc(clip)
+    -- Above both.
+    local over = CreateFrame("Frame", nil, clip)
+    over:SetAllPoints(frame)
+    over:SetFrameLevel(bar:GetFrameLevel() + 5)
+    local amount = over:CreateFontString(nil, "OVERLAY")
+    tracker.arc, tracker.levels = arc, { bar, arc.bar }
     tracker.frame, tracker.gate, tracker.clip, tracker.box, tracker.bar, tracker.amount =
         frame, gate, clip, box, bar, amount
 
@@ -320,8 +414,8 @@ function Addon:OnEnable()
         UpdateExample()
     end)
     self:StyleBar()
-    self:Layout()
     self:SetupPlace()
+    self:Layout()
     for _, event in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
         self.db.RegisterCallback(self, event, "OnProfile")
     end

@@ -12,4 +12,6 @@ node tools/textures.mjs <that folder> --seed=2 Stone   another try at one
 node tools/textures.mjs --bend                         into Art/, 256 by 32, grey and light
 ```
 
+The half circle's drawings come from Lightsworn's, cut out by `tools/arcs.mjs`.
+
 A new one also needs its name in `Core/Style.lua`. The left and right edges match, painted that way (`--circularx`).

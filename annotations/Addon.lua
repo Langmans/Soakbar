@@ -16,6 +16,11 @@
 ---@field ShieldName fun(shield: AddonShield): string
 ---@field ShownSpells fun(): table<number, boolean>
 ---@field HasAuraBars fun(): boolean
+---@field ARC_INSET { x: number, y: number }
+---@field ArcSize fun(radius: number): number, number
+---@field ArcOffset fun(radius: number): number
+---@field MakeRim fun(parent: Frame): AddonArcRim
+---@field MakeArc fun(parent: Frame): AddonArc
 ---@field DrawBox fun(frame: Frame)
 ---@field tracker AddonTracker
 ---@field DevOptions? fun(self: Addon): table only in a copy straight from the repository
@@ -48,8 +53,27 @@
 ---@field box Frame
 ---@field bar StatusBar
 ---@field amount FontString
----@field container? AddonAuraContainer
+---@field arc AddonArc
+---@field levels StatusBar[] the fills of both, one of which shows
+---@field container? AddonAuraContainer the rows
+---@field rim? AddonAuraContainer the line along the half circle
 ---@field examples AddonIcon[]
+
+---What Forever's aura containers sort by.
+---@type { Default: number, Expiration: number }
+AuraContainerSortMethod = nil
+
+---@class AddonArcRim
+---@field line Texture
+---@field bar StatusBar without a colour: how much of the line shows
+
+---@class AddonArc
+---@field frame Frame
+---@field back Texture
+---@field fill Texture
+---@field cut MaskTexture
+---@field bar StatusBar without a colour: how much of the fill shows
+---@field example? AddonArcRim
 
 ---@class AddonIcon
 ---@field button Frame
@@ -61,6 +85,8 @@
 ---Forever's aura container (CustomAuraContainerTemplate), as far as this addon uses it.
 ---@class AddonAuraContainer: Frame
 ---@field SetUnit fun(self: AddonAuraContainer, unit: string)
+---@field SetFlowLayoutAnchorPoint fun(self: AddonAuraContainer, point: string)
+---@field SetFlowLayoutGrowthDirection fun(self: AddonAuraContainer, across: number, down: number)
 ---@field SetFlowLayoutAxis fun(self: AddonAuraContainer, axis: number)
 ---@field SetEnabled fun(self: AddonAuraContainer, on: boolean)
 ---@field SetEditModePreviewEnabled fun(self: AddonAuraContainer, on: boolean)
@@ -118,6 +144,8 @@ ElvUI = nil
 ---@field SetTemplate fun(self: AddonElvFrame, template: string, glossTex: boolean?, ignoreUpdates: boolean?)
 
 ---@class AddonProfile
+---@field shape "bar"|"arcLeft"|"arcRight"
+---@field radius number
 ---@field width number
 ---@field height number
 ---@field full number

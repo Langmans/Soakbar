@@ -5,6 +5,13 @@ local L = LibStub("AceLocale-3.0"):NewLocale(addonName, "enUS", true)
 
 L.GENERAL = "General"
 L.GENERAL_DESC = "How much your absorb shields still take, and how long they last."
+L.SHAPE = "Shape"
+L.SHAPE_DESC =
+    "The half circle fills with what your shields take; the line along its edge is the time of the one that runs out first."
+L.SHAPE_BAR = "Bar"
+L.SHAPE_LEFT = "Half circle, left"
+L.SHAPE_RIGHT = "Half circle, right"
+L.RADIUS = "Size of the half circle"
 L.WIDTH = "Width"
 L.HEIGHT = "Height"
 L.ICON_SIZE = "Icon size"
