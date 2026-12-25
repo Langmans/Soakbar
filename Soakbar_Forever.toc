@@ -6,6 +6,7 @@
 ## SavedVariables: SoakbarDB
 ## OptionalDeps: Ace3, LibStub, LibSharedMedia-3.0, ElvUI, EllesmereUI, BlizzMove, WoWUnit, _DebugLog
 ## IconTexture: Interface\Icons\Spell_Holy_PowerWordShield
+## Category: Combat
 ## X-License: MIT
 ## X-Website: https://github.com/Langmans/Soakbar
 ## X-Recommended-Addons: Lightsworn, Chugalug
