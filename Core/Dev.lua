@@ -47,7 +47,7 @@ local function Flush()
     end
     local shots = Dev().shots
     for _, kind in ipairs(pending) do
-        shots[kind] = true
+        shots[kind] = date("%Y-%m-%d %H:%M:%S")
         print("|cff888888[" .. Addon.NAME .. " dev] " .. kind .. "|r")
         Addon.Log("dev", kind)
     end
@@ -64,6 +64,33 @@ end)
 
 hooksecurefunc(Addon, "ToggleTest", function()
     Notice("example")
+    Flush()
+end)
+
+local listener = {}
+LibStub("AceEvent-3.0"):Embed(listener)
+
+-- An absorb that came or went. The amount is hidden in a fight.
+---@param _ string the event
+---@param unit string
+listener:RegisterEvent("UNIT_ABSORB_AMOUNT_CHANGED", function(_, unit)
+    local profile = Addon.db.profile
+    if unit == "player" then
+        local amount = UnitGetTotalAbsorbs("player")
+        local gone = not issecretvalue(amount) and amount == 0
+        local when = InCombatLockdown() and "in a fight" or "out of a fight"
+        Notice(gone and "no shield left" or "a shield " .. when .. ", " .. profile.shape)
+    elseif unit:match("^party%d$") and profile.party then
+        Notice("a shield on a party frame")
+    end
+    Flush()
+end)
+
+---@param _ Addon
+---@param on boolean
+hooksecurefunc(Addon, "SetEditing", function(_, on)
+    if not on then return end
+    Notice("moving frames")
     Flush()
 end)
 

@@ -81,3 +81,42 @@ describe("the dev screenshot of the example", function()
         assert.are.equal(1, client.screenshots)
     end)
 end)
+
+describe("the dev screenshots of shields", function()
+    it("are of one in and out of a fight, of none left, and of a party frame", function()
+        local client = devClient()
+        client.absorbs = 300
+        local function change(unit)
+            client:fire("UNIT_ABSORB_AMOUNT_CHANGED", unit)
+            client:advance(3)
+        end
+        change("player")
+        client.inCombat = true
+        change("player")
+        client.inCombat = false
+        client.absorbs = 0
+        change("player")
+        change("party1")
+        assert.are.equal(3, client.screenshots, "the party frames are switched off")
+        client.Addon.db.profile.party = true
+        change("party1")
+        change("target")
+        for _, kind in ipairs({
+            "a shield out of a fight, bar",
+            "a shield in a fight, bar",
+            "no shield left",
+            "a shield on a party frame",
+        }) do
+            assert.is_true(client:printedContains("dev] " .. kind), kind)
+        end
+        assert.are.equal(4, client.screenshots)
+    end)
+
+    it("are of the example while frames are moved", function()
+        local client = devClient()
+        client.Addon:SetEditing(false)
+        client.Addon:SetEditing(true)
+        client:advance(1)
+        assert.are.equal(1, client.screenshots)
+    end)
+end)
