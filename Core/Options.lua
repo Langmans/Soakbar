@@ -154,11 +154,20 @@ local function TrackerOptions()
                 max = 100,
                 step = 5,
             }),
-            texture = MediaOption("statusbar", "texture", L.TEXTURE, 4),
+            from = Setting({
+                type = "range",
+                name = L.FROM,
+                desc = L.FROM_DESC,
+                order = 4,
+                min = 0,
+                max = 20,
+                step = 1,
+            }),
+            texture = MediaOption("statusbar", "texture", L.TEXTURE, 5),
             color = {
                 type = "color",
                 name = L.COLOR,
-                order = 5,
+                order = 6,
                 ---@return number, number, number
                 get = function()
                     local color = Addon.db.profile.color

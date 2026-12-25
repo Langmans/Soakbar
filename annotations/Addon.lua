@@ -41,7 +41,7 @@
 
 ---@class AddonTracker
 ---@field frame Frame what Edit Mode moves
----@field gate StatusBar full from one point of shield on
+---@field gate StatusBar full once the shields take enough to show
 ---@field clip Frame as large as the gate's fill
 ---@field box Frame
 ---@field bar StatusBar
@@ -89,6 +89,7 @@ ElvUI = nil
 ---@field width number
 ---@field height number
 ---@field full number
+---@field from number
 ---@field texture? string
 ---@field color number[]
 ---@field amount boolean

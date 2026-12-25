@@ -23,14 +23,16 @@ function Addon.Global(suffix)
 end
 
 -- The saved data: the settings per profile, what is the same for every character in global.
--- full: the bar is, at that percentage of your health; texture, font: nil for ElvUI's or the usual one; places:
--- Edit Mode layout -> where the tracker stands; hidden: the shields without an icon.
+-- full: the bar is, at that percentage of your health; from: it shows above that one; texture, font: nil for
+-- ElvUI's or the usual one; places: Edit Mode layout -> where the tracker stands; hidden: the shields without
+-- an icon.
 ---@type { profile: AddonProfile, global: AddonGlobal }
 Addon.DEFAULTS = {
     profile = {
         width = 180,
         height = 16,
         full = 30,
+        from = 2,
         color = { 0.55, 0.8, 1 },
         amount = true,
         fontSize = 12,
@@ -39,7 +41,7 @@ Addon.DEFAULTS = {
         iconSize = 28,
         times = true,
         places = {},
-        hidden = {},
+        hidden = { sealOfFury = true }, -- a little on every hit
     },
     global = {},
 }

@@ -3,8 +3,8 @@ local _, ns = ...
 -- A bar with what your shields still take together, and under it an icon per shield with its time. In combat
 -- the game hides both from addons, but draws them: a bar may be given a hidden number, and an aura container
 -- shows the buffs it is told to look for. So nothing here asks whether there is a shield. The gate does: a bar
--- of 0 to 1 that the game fills whole from one point of shield on. All the rest hangs in a frame as large as
--- that fill which cuts off what is outside it, so without a shield there is nothing to see.
+-- one point long that the game fills whole once your shields take more than its start. All the rest hangs in a
+-- frame as large as that fill, which cuts off what is outside it: below that there is nothing to see.
 
 ---@type Addon
 local Addon = ns
@@ -59,7 +59,10 @@ local function Update()
     local most = UnitHealthMax("player")
     if Readable(most) then health = most end
     full = math.max(1, health * Addon.db.profile.full / 100)
-    if not (testing or editing) then ShowAmount(UnitGetTotalAbsorbs("player")) end
+    local example = testing or editing
+    local from = example and 0 or math.floor(health * Addon.db.profile.from / 100)
+    tracker.gate:SetMinMaxValues(from, from + 1)
+    if not example then ShowAmount(UnitGetTotalAbsorbs("player")) end
 end
 
 ---Makes an icon's parts in a button of the game's, or in one of the example.
@@ -162,7 +165,7 @@ end
 ---@param key string a shield's
 ---@param shown boolean
 function Addon:ShowShield(key, shown)
-    self.db.profile.hidden[key] = not shown or nil
+    self.db.profile.hidden[key] = not shown
     self:QueueLayout()
 end
 
@@ -257,7 +260,6 @@ function Addon:OnEnable()
     gate:SetHeight(GATE_HEIGHT)
     gate:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     gate:SetStatusBarColor(0, 0, 0, 0)
-    gate:SetMinMaxValues(0, 1)
     local clip = CreateFrame("Frame", nil, frame)
     clip:SetAllPoints(gate:GetStatusBarTexture())
     clip:SetClipsChildren(true)
