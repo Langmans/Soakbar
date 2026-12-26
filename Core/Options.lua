@@ -75,16 +75,12 @@ end
 
 ---A choice of what other addons share, with what is used now chosen.
 ---@param kind string LibSharedMedia's
----@param key "texture"|"font" the profile's
----@param name string
----@param order number
+---@param get fun(): string
+---@param set fun(value: string)
 ---@return table option
-local function MediaOption(kind, key, name, order)
+local function MediaChoice(kind, get, set)
     return {
         type = "select",
-        name = name,
-        desc = L.MEDIA_DESC,
-        order = order,
         dialogControl = kind == "font" and "TakeYourPick-Font" or "TakeYourPick-Statusbar",
         ---@return table<string, string>
         values = function()
@@ -95,16 +91,76 @@ local function MediaOption(kind, key, name, order)
             end
             return values
         end,
-        ---@return string
-        get = function()
-            return Addon.db.profile[key] or Addon.DefaultMedium(kind)
-        end,
+        get = get,
         ---@param _ table AceConfig's info
         ---@param value string
         set = function(_, value)
-            Addon:Set(key, value)
+            set(value)
         end,
     }
+end
+
+---The same for one of the profile's own.
+---@param kind string LibSharedMedia's
+---@param key "texture"|"font" the profile's
+---@param name string
+---@param order number
+---@return table option
+local function MediaOption(kind, key, name, order)
+    local option = MediaChoice(kind, function()
+        return Addon.db.profile[key] or Addon.DefaultMedium(kind)
+    end, function(value)
+        Addon:Set(key, value)
+    end)
+    option.name, option.desc, option.order = name, L.MEDIA_DESC, order
+    return option
+end
+
+---@param get fun(): number[]
+---@param set fun(color: number[])
+---@return table option
+local function ColorChoice(get, set)
+    return {
+        type = "color",
+        ---@return number, number, number
+        get = function()
+            local color = get()
+            return color[1], color[2], color[3]
+        end,
+        ---@param _ table AceConfig's info
+        ---@param r number
+        ---@param g number
+        ---@param b number
+        set = function(_, r, g, b)
+            set({ r, g, b })
+        end,
+    }
+end
+
+---Whether each shield has its own look, in place of the bar's.
+---@return boolean
+local function OwnLooks()
+    return Addon.db.profile.ownLooks
+end
+
+---@return boolean
+local function SharedLook()
+    return not Addon.db.profile.ownLooks
+end
+
+---The bar's texture and colour, for while the shields have none of their own.
+---@return table texture
+---@return table color
+local function BarLook()
+    local texture = MediaOption("statusbar", "texture", L.TEXTURE, 5)
+    local color = ColorChoice(function()
+        return Addon.db.profile.color
+    end, function(value)
+        Addon:Set("color", value)
+    end)
+    color.name, color.order = L.COLOR, 6
+    texture.hidden, color.hidden = OwnLooks, OwnLooks
+    return texture, color
 end
 
 ---@param key string
@@ -178,6 +234,7 @@ end
 ---The general page's own entries.
 ---@return table<string, table>
 local function TrackerOptions()
+    local texture, color = BarLook()
     return {
         desc = { type = "description", name = C_AddOns.GetAddOnMetadata(Addon.NAME, "Notes"), order = 1 },
         test = {
@@ -264,24 +321,15 @@ local function TrackerOptions()
                 max = 20,
                 step = 1,
             }),
-            texture = MediaOption("statusbar", "texture", L.TEXTURE, 5),
-            color = {
-                type = "color",
-                name = L.COLOR,
-                order = 6,
-                ---@return number, number, number
-                get = function()
-                    local color = Addon.db.profile.color
-                    return color[1], color[2], color[3]
-                end,
-                ---@param _ table AceConfig's info
-                ---@param r number
-                ---@param g number
-                ---@param b number
-                set = function(_, r, g, b)
-                    Addon:Set("color", { r, g, b })
-                end,
-            },
+            ownLooks = Setting({
+                type = "toggle",
+                name = L.OWN_LOOKS,
+                desc = L.OWN_LOOKS_DESC,
+                order = 4.5,
+                width = "full",
+            }),
+            texture = texture,
+            color = color,
         }),
         motionBox = Box(L.MOTION, 3.5, {
             motion = Setting({
@@ -350,34 +398,58 @@ local function TrackerOptions()
             partyGap = SliderOption("partyGap", 3),
             partySize = SliderOption("partySize", 4),
         }),
-        shields = {
-            type = "multiselect",
-            name = L.SHIELDS,
-            desc = L.SHIELDS_DESC,
-            order = 6,
-            ---@return table<string, string>
-            values = function()
-                ---@type table<string, string>
-                local values = {}
-                for _, shield in ipairs(Addon.SHIELDS) do
-                    values[shield.key] = Addon.ShieldName(shield)
-                end
-                return values
-            end,
-            ---@param _ table AceConfig's info
-            ---@param key string
-            ---@return boolean
-            get = function(_, key)
-                return not Addon.db.profile.hidden[key]
-            end,
-            ---@param _ table AceConfig's info
-            ---@param key string
-            ---@param shown boolean
-            set = function(_, key, shown)
-                Addon:ShowShield(key, shown)
+    }
+end
+
+---The page with a line per shield: whether it has a row, its texture and its colour.
+---@return table<string, table>
+local function ShieldOptions()
+    ---@type table<string, table>
+    local args = {
+        desc = { type = "description", name = L.SHIELDS_DESC, order = 1 },
+        reset = {
+            type = "execute",
+            name = L.LOOKS_RESET,
+            order = 100,
+            hidden = SharedLook,
+            func = function()
+                Addon:ResetLooks()
             end,
         },
     }
+    for index, shield in ipairs(Addon.SHIELDS) do
+        local key = shield.key
+        args[key] = {
+            type = "toggle",
+            name = Addon.ShieldName(shield),
+            desc = L.SHIELD_ROW_DESC,
+            order = index + 1,
+            width = 1.1,
+            ---@return boolean
+            get = function()
+                return not Addon.db.profile.hidden[key]
+            end,
+            ---@param _ table AceConfig's info
+            ---@param shown boolean
+            set = function(_, shown)
+                Addon:ShowShield(key, shown)
+            end,
+        }
+        local texture = MediaChoice("statusbar", function()
+            return (Addon:ShieldLook(key))
+        end, function(value)
+            Addon:SetShieldLook(key, "texture", value)
+        end)
+        local color = ColorChoice(function()
+            return (select(2, Addon:ShieldLook(key)))
+        end, function(value)
+            Addon:SetShieldLook(key, "color", value)
+        end)
+        texture.name, texture.order, texture.width, texture.hidden = "", index + 1.1, 1.1, SharedLook
+        color.name, color.order, color.width, color.hidden = "", index + 1.2, 0.3, SharedLook
+        args[key .. "Texture"], args[key .. "Color"] = texture, color
+    end
+    return args
 end
 
 ---@return table
@@ -396,6 +468,7 @@ function Addon:GetOptionsTable()
                 order = 1,
                 args = general,
             },
+            shields = { type = "group", name = L.ICONS, order = 2, args = ShieldOptions() },
             profiles = ProfileOptions(),
         },
     }

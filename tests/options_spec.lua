@@ -10,7 +10,7 @@ describe("the options", function()
     for name, era in pairs(CLIENTS) do
         it("are pages in the game's settings, the addon's then Profiles: " .. name, function()
             local client = NewClient({ era = era }):login()
-            assert.are.same({ TOC_NAME, "Profiles" }, client.pageNames)
+            assert.are.same({ TOC_NAME, "Shields", "Profiles" }, client.pageNames)
             assert.are.same({}, client.errors)
             assert.are.equal(era, client.Addon.isEra)
         end)
@@ -25,7 +25,7 @@ describe("the options", function()
             return options
         end
         client:login()
-        assert.are.same({ TOC_NAME, "Extra", "Profiles" }, client.pageNames)
+        assert.are.same({ TOC_NAME, "Shields", "Extra", "Profiles" }, client.pageNames)
     end)
 
     it("open in a window of their own that can be resized, and close again", function()

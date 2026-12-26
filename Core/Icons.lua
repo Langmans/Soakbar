@@ -36,7 +36,8 @@ end
 ---@param icon AddonIcon
 ---@param size number
 ---@param row number? how wide the row with its name is; nil for the icon alone
-function Addon:StyleIcon(icon, size, row)
+---@param look AddonLook
+function Addon:StyleIcon(icon, size, row, look)
     local profile, button = self.db.profile, icon.button
     button:SetSize(row or size, size)
     icon.icon:ClearAllPoints()
@@ -53,8 +54,8 @@ function Addon:StyleIcon(icon, size, row)
     icon.name:SetPoint("RIGHT", icon.bar, -TIME_WIDTH * profile.fontSize, 0)
     icon.name:SetShown(row ~= nil)
     self:SetFont(icon.name, profile.fontSize)
-    icon.bar:SetStatusBarTexture(self:BarTexture())
-    icon.bar:SetStatusBarColor(unpack(profile.color))
+    icon.bar:SetStatusBarTexture(look.file)
+    icon.bar:SetStatusBarColor(unpack(look.color))
     self:SetFont(icon.time, profile.fontSize)
     icon.time:SetShown(profile.times)
 end
@@ -63,10 +64,11 @@ end
 ---@param button AddonAuraButton
 ---@param size number
 ---@param row number? as StyleIcon's
-function Addon:FillButton(button, size, row)
+---@param look AddonLook
+function Addon:FillButton(button, size, row, look)
     button:EnableMouse(false)
     local icon = self.MakeIcon(button)
-    self:StyleIcon(icon, size, row)
+    self:StyleIcon(icon, size, row, look)
     button:SetIcon(icon.icon)
     button:SetDurationBar(icon.bar, { direction = Enum.StatusBarTimerDirection.RemainingTime })
     if row then button:SetSpellName(icon.name) end
@@ -113,9 +115,11 @@ end
 ---container.
 ---@param container AddonAuraContainer
 ---@param options table the group's
-function Addon.AddShields(container, options)
-    options.candidateFilters = { includeSpellIDs = Addon.ShownSpells() }
-    container:AddAuraGroup(GROUP, "HELPFUL", options)
+---@param look AddonLook? only the shields that have it, in a group of their own
+---@param index number? of that group
+function Addon.AddShields(container, options, look, index)
+    options.candidateFilters = { includeSpellIDs = look and look.spells or Addon.ShownSpells() }
+    container:AddAuraGroup(GROUP .. (index or ""), "HELPFUL", options)
 end
 
 ---@param container AddonAuraContainer?

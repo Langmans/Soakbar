@@ -24,6 +24,7 @@ end
 
 -- The saved data: the settings per profile, what is the same for every character in global.
 -- shape: a SHAPES value; full: the bar is, at that percentage of your health; from: it shows above that one;
+-- ownLooks: each shield its own texture and colour, in looks when chosen (Looks.lua);
 -- texture, font: nil for ElvUI's or the usual one; partyPlace: a PLACES key (Party.lua); mover: a LibPutItThere way, nil for the best there is;
 -- places: its spot -> where the tracker stands; hidden: the shields without an icon.
 ---@type { profile: AddonProfile, global: AddonGlobal }
@@ -36,6 +37,8 @@ Addon.DEFAULTS = {
         full = 30,
         from = 2,
         color = { 0.55, 0.8, 1 },
+        ownLooks = true,
+        looks = { ["*"] = {} },
         motion = "alive",
         speed = 1,
         smooth = true, -- the bar glides to where it goes

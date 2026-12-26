@@ -83,6 +83,7 @@ function NewClient(opts)
     if era == nil then era = TOCS.forever == nil end
     local toc = era and TOCS.era or TOCS.forever
     local client = {
+        regions = {}, -- every frame, texture and text made
         time = 1000,
         frames = {},
         printed = {},
@@ -316,10 +317,17 @@ function NewClient(opts)
         return #(self.text or "") * 6
     end
     Region.GetTextWidth = Region.GetStringWidth
-    for _, getter in ipairs({ "GetStringHeight", "GetFrameLevel", "GetLeft", "GetBottom", "GetRight", "GetTop" }) do
+    for _, getter in ipairs({ "GetStringHeight", "GetLeft", "GetBottom", "GetRight", "GetTop" }) do
         Region[getter] = function()
             return 0
         end
+    end
+    function Region:SetFrameLevel(level)
+        self.level = level
+    end
+    -- One above its parent until it is set.
+    function Region:GetFrameLevel()
+        return self.level or self.parent and self.parent:GetFrameLevel() + 1 or 0
     end
     function Region:GetEffectiveScale()
         return 1
@@ -353,6 +361,9 @@ function NewClient(opts)
         if self.kind == "FontString" and not self.font then error("FontString:SetText(): Font not set", 2) end
         self.text = text
     end
+    function Region:GetFont()
+        if self.font then return unpack(self.font, 1, 3) end
+    end
     function Region:SetFont(path, size, flags)
         self.font = { path, size, flags }
         return true
@@ -361,6 +372,7 @@ function NewClient(opts)
         fields = fields or {}
         fields.shown = true
         fields.events, fields.scripts, fields.hooks, fields.points = {}, {}, {}, {}
+        client.regions[#client.regions + 1] = fields
         return setmetatable(fields, Region)
     end
     function Region:CreateTexture()
@@ -435,6 +447,8 @@ function NewClient(opts)
     end
     function Region:AddMaskTexture(mask)
         assert(mask.kind == "MaskTexture")
+        self.masks = self.masks or {}
+        self.masks[#self.masks + 1] = mask
     end
     function Region:SetAllPoints(to)
         self.points = { { "ALL", to or self.parent } }
@@ -586,8 +600,8 @@ function NewClient(opts)
     }
 
     -- Forever's aura containers (CustomAuraContainerTemplate): client.containers lists them, each with its
-    -- unit, whether it is on, and its group: the filter, the spells, the layout and two of its buttons, each
-    -- with what it was given to draw in. As in the game they are made out of combat, and a button is closed
+    -- unit, whether it is on, its groups (the first also as `group`) and its slots: the filter, the spells, the
+    -- layout, and two buttons or the slot's one, each with what it was given to draw in. As in the game they are made out of combat, and a button is closed
     -- to the addon once it is made.
     client.containers = {}
     AnchorUtil = {
@@ -602,10 +616,25 @@ function NewClient(opts)
         AddAuraAssignedAnimation = "AnimationGroup",
         SetSpellName = "FontString",
     }
+    local function makeButton(container, options)
+        local button = CreateFrame("AuraButton", nil, container)
+        button.given, button.animations = {}, {}
+        for method, kind in pairs(DRAWN) do
+            button[method] = function(_, region, how)
+                assert(not button.closed, method .. " after the button was made")
+                assert(region.kind == kind, method .. " takes a " .. kind)
+                button.given[method] = { region = region, how = how }
+                if kind == "AnimationGroup" then button.animations[#button.animations + 1] = region end
+            end
+        end
+        options.initializeFrame(button)
+        button.closed = true
+        return button
+    end
     local function makeContainer(container)
         assert(not client.inCombat, "a container in combat")
         client.containers[#client.containers + 1] = container
-        container.on, container.updates = false, 0
+        container.on, container.updates, container.groups, container.slots = false, 0, {}, {}
         function container:SetUnit(unit)
             self.unit = unit
         end
@@ -622,22 +651,18 @@ function NewClient(opts)
             self.updates = self.updates + 1
         end
         function container:AddAuraGroup(key, filter, options)
-            assert(not self.group and not self.on, "one group, before it is on")
-            self.group = { key = key, filter = filter, options = options, buttons = {} }
-            for index = 1, 2 do
-                local button = CreateFrame("AuraButton", nil, self)
-                button.given = {}
-                for method, kind in pairs(DRAWN) do
-                    button[method] = function(_, region, how)
-                        assert(not button.closed, method .. " after the button was made")
-                        assert(region.kind == kind, method .. " takes a " .. kind)
-                        button.given[method] = { region = region, how = how }
-                    end
-                end
-                options.initializeFrame(button)
-                button.closed = true
-                self.group.buttons[index] = button
+            assert(not self.on, "groups before it is on")
+            for _, group in ipairs(self.groups) do
+                assert(group.key ~= key, "a group twice")
             end
+            local buttons = { makeButton(self, options), makeButton(self, options) }
+            self.groups[#self.groups + 1] = { key = key, filter = filter, options = options, buttons = buttons }
+            self.group = self.groups[1]
+        end
+        function container:AddAuraSlot(key, filter, options)
+            assert(not self.on and not self.slots[key], "a slot once, before it is on")
+            local slot = { key = key, filter = filter, options = options, button = makeButton(self, options) }
+            self.slots[key], self.slots[#self.slots + 1] = slot, slot
         end
     end
 

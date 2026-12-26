@@ -28,18 +28,22 @@ local GATE_ROOM = 40 -- what the gate is higher than the tracker, for text that 
 
 -- The example: three shields that run out, over and over.
 local EXAMPLES = {
-    { spell = 17, amount = 0.6, seconds = 12 },
-    { spell = 11426, amount = 0.3, seconds = 20 },
-    { spell = 543, amount = 0.1, seconds = 9 },
+    { shield = "powerWordShield", spell = 17, amount = 0.6, seconds = 12 },
+    { shield = "iceBarrier", spell = 11426, amount = 0.3, seconds = 20 },
+    { shield = "fireWard", spell = 543, amount = 0.1, seconds = 9 },
 }
 
 -- Your health when it could last be read, and where the bar is full.
 local health, full = 0, 1
 local testing, editing = false, false
 local waiting = false -- a new layout is on its way
+local asked = 0 -- how often one was asked for
 local late = false -- one was asked for in combat
 local started = 0 -- when the example began
 local hitAt = 0 -- when it was last hit
+-- What the containers were made for: a slot or a button is closed once it is made, so another look means a new one.
+---@type table<string, string>
+local madeFor = {}
 ---@type string?
 local shownWith -- how the example's rows came in; nil while there is none
 
@@ -96,10 +100,32 @@ local function RowsStart()
     return "TOPLEFT", "BOTTOMLEFT", x, y
 end
 
----Has the game draw some of your shields.
----@param options table the group's
+---Makes a container anew when what it was made for changed.
+---@param key "container"|"rim"|"cover" the tracker's
+---@param signature string? nil for none
+---@param make fun(): AddonAuraContainer
+local function Keep(key, signature, make)
+    if madeFor[key] == signature then return end
+    Addon.DropContainer(tracker[key])
+    madeFor[key], tracker[key] = signature, signature and make() or nil
+end
+
+---The settings that say how something looks, in one string.
+---@param ... boolean|number|string|nil
+---@return string
+local function Signature(...)
+    ---@type string[]
+    local parts = {}
+    for index = 1, select("#", ...) do
+        parts[index] = tostring((select(index, ...)))
+    end
+    return table.concat(parts, "\n")
+end
+
+---Has the game draw your shields.
+---@param add fun(container: AddonAuraContainer)
 ---@return AddonAuraContainer
-local function Container(options)
+local function Container(add)
     local container = Addon.MakeContainer(tracker.frame)
     local point, to, x, y = RowsStart()
     container:SetPoint(point, tracker.frame, to, x, y)
@@ -109,57 +135,98 @@ local function Container(options)
         AnchorUtil.FlowDirection[point == "TOPRIGHT" and "Left" or "Right"],
         AnchorUtil.FlowDirection.Down
     )
-    Addon.AddShields(container, options)
+    add(container)
     Addon.Watch(container, "player")
     return container
 end
 
 ---Has the game show the time of the shield that runs out first along the half circle.
 local function MakeRim()
-    Addon.DropContainer(tracker.rim)
-    tracker.rim = nil
-    if testing or editing or not Addon:ArcSide() or not Addon.db.profile.times then return end
-    tracker.rim = Container({
-        maxFrameCount = 1,
-        sortMethod = AuraContainerSortMethod.Expiration,
-        ---@param button AddonAuraButton
-        initializeFrame = function(button)
-            button:EnableMouse(false)
-            button:SetSize(1, 1)
-            local rim = Addon.MakeRim(button)
-            Addon:StyleRim(rim)
-            button:SetDurationBar(rim.bar, { direction = Enum.StatusBarTimerDirection.RemainingTime })
-        end,
-    })
+    local profile, side = Addon.db.profile, Addon:ArcSide()
+    local on = not (testing or editing) and side and profile.times
+    local _, shields = Addon:Looks(false)
+    Keep("rim", on and Signature(side, profile.radius, shields) or nil, function()
+        return Container(function(container)
+            Addon.AddShields(container, {
+                maxFrameCount = 1,
+                sortMethod = AuraContainerSortMethod.Expiration,
+                ---@param button AddonAuraButton
+                initializeFrame = function(button)
+                    button:EnableMouse(false)
+                    button:SetSize(1, 1)
+                    local rim = Addon.MakeRim(button)
+                    Addon:StyleRim(rim)
+                    button:SetDurationBar(rim.bar, { direction = Enum.StatusBarTimerDirection.RemainingTime })
+                end,
+            })
+        end)
+    end)
 end
 
 ---Has the game show a row or an icon per shield.
 local function MakeIcons()
     local profile = Addon.db.profile
-    Addon.DropContainer(tracker.container)
-    tracker.container = nil
-    if testing or editing or not profile.icons then return end
-    tracker.container = Container({
-        maxFrameCount = MOST_ICONS,
-        layout = {
-            elementWidth = RowWidth() or profile.iconSize,
-            elementHeight = profile.iconSize,
-            elementSpacing = GAP,
-        },
-        ---@param button AddonAuraButton
-        initializeFrame = function(button)
-            Addon:FillButton(button, profile.iconSize, RowWidth())
-            local entrance = Alive:Entrance(button, profile.appear, APPEAR)
-            if entrance then button:AddAuraAssignedAnimation(entrance) end
-        end,
-    })
+    local looks, shields = Addon:Looks(false)
+    local font, fontSize, outline = tracker.amount:GetFont()
+    local signature = Signature(
+        profile.shape,
+        profile.radius,
+        profile.names,
+        profile.width,
+        profile.iconSize,
+        profile.times,
+        profile.appear,
+        font,
+        fontSize,
+        outline,
+        shields
+    )
+    local on = not (testing or editing) and profile.icons
+    Keep("container", on and signature or nil, function()
+        return Container(function(container)
+            for index, look in ipairs(looks) do
+                Addon.AddShields(container, {
+                    maxFrameCount = MOST_ICONS,
+                    layout = {
+                        elementWidth = RowWidth() or profile.iconSize,
+                        elementHeight = profile.iconSize,
+                        elementSpacing = GAP,
+                    },
+                    ---@param button AddonAuraButton
+                    initializeFrame = function(button)
+                        Addon:FillButton(button, profile.iconSize, RowWidth(), look)
+                        local entrance = Alive:Entrance(button, profile.appear, APPEAR)
+                        if entrance then button:AddAuraAssignedAnimation(entrance) end
+                    end,
+                }, look, index)
+            end
+        end)
+    end)
 end
 
----A new layout a little later, once for all changes until then.
+---Has the game lay each shield's own look over the bar or the half circle.
+local function MakeCover()
+    local profile, side = Addon.db.profile, Addon:ArcSide()
+    local _, shields = Addon:Looks(true)
+    local on = not (testing or editing) and profile.ownLooks
+    Keep("cover", on and Signature(side, profile.motion, profile.speed, shields) or nil, function()
+        local fill = side and tracker.arc.fill or tracker.fill
+        local cover = Addon.MakeContainer(fill.frame)
+        cover:SetAllPoints(fill.frame)
+        Addon:Cover(cover, fill, side)
+        Addon.Watch(cover, "player")
+        return cover
+    end)
+end
+
+---A new layout a little later. The example follows a slider while you drag it. The real thing waits until you are
+---done, as it means new containers, and the game never gives a frame back.
 function Addon:QueueLayout()
-    if waiting then return end
-    waiting = true
+    if waiting and (testing or editing) then return end
+    waiting, asked = true, asked + 1
+    local mine = asked
     C_Timer.After(LAYOUT_DELAY, function()
+        if mine ~= asked then return end
         waiting = false
         self:Layout()
     end)
@@ -230,7 +297,7 @@ local function LayoutExample(on)
             tracker.examples[index] = icon
         end
         if icon then
-            Addon:StyleIcon(icon, profile.iconSize, RowWidth())
+            Addon:StyleIcon(icon, profile.iconSize, RowWidth(), Addon:LookOf(example.shield))
             -- After the styling, which gives it a font: a text without one refuses SetText.
             icon.name:SetText(C_Spell.GetSpellName(example.spell))
             icon.button:ClearAllPoints()
@@ -263,8 +330,9 @@ function Addon:StyleBar()
     tracker.frame:SetSize(width, height)
     tracker.gate:SetSize(width, height + GATE_ROOM)
     tracker.box:SetShown(not side)
-    self:StyleFill(tracker.fill, profile.width - 2, profile.height - 2, not side)
-    self:StyleArc()
+    local look = self:LookOf((testing or editing) and EXAMPLES[1].shield or nil)
+    self:StyleFill(tracker.fill, profile.width - 2, profile.height - 2, look, nil, not side)
+    self:StyleArc(look)
     amount:ClearAllPoints()
     if side then
         -- Above the upper end.
@@ -291,6 +359,7 @@ function Addon:Layout()
     self:Place()
     MakeIcons()
     MakeRim()
+    MakeCover()
     self.auraBars:Update()
     self:UpdateParty(true)
     LayoutExample(testing or editing)
@@ -340,16 +409,12 @@ function Addon:OnEnable()
     area:SetPoint("TOPLEFT", box, 1, -1)
     area:SetPoint("BOTTOMRIGHT", box, -1, 1)
     local fill = self.MakeFill(area, true)
-    -- The lights stand up in their files: turned to lie along the bar.
-    for _, light in ipairs({ fill.light, fill.wild }) do
-        light:SetTexCoord(1, 1, 0, 1, 1, 0, 0, 0)
-    end
     tracker.frame = frame
     local arc = self.MakeArc(clip)
-    -- Above both.
+    -- Above both, and their flares.
     local over = CreateFrame("Frame", nil, clip)
     over:SetAllPoints(frame)
-    over:SetFrameLevel(fill.bar:GetFrameLevel() + 5)
+    over:SetFrameLevel(fill.flare.frame:GetFrameLevel() + 5)
     local amount = over:CreateFontString(nil, "OVERLAY")
     tracker.arc, tracker.fill, tracker.levels = arc, fill, { fill.bar, arc.fill.bar }
     tracker.frame, tracker.gate, tracker.clip, tracker.box, tracker.bar, tracker.amount =

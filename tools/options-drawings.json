@@ -1,6 +1,10 @@
 [
     {
         "out": "docs/options.svg",
-        "each": true
+        "path": ["general"]
+    },
+    {
+        "out": "docs/options-shields.svg",
+        "path": ["shields"]
     }
 ]

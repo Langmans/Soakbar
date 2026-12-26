@@ -84,21 +84,15 @@ function Addon.MakeArc(parent)
 end
 
 ---Dresses the half circle in the settings, or hides it for the straight bar.
-function Addon:StyleArc()
+---@param look AddonLook
+function Addon:StyleArc(look)
     local arc, side = self.tracker.arc, self:ArcSide()
     arc.frame:SetShown(side ~= nil)
     local width, height = LevelSize(FILL_REACH)
-    self:StyleFill(arc.fill, width, height, side ~= nil)
+    self:StyleFill(arc.fill, width, height, look, side, side ~= nil)
     if not side then return end
     local ending = side == -1 and "left" or "right"
     arc.back:SetTexture(ART:format("back", ending))
     arc.cut:SetTexture(ART:format("fill", ending), CLAMP, CLAMP)
-    -- The bar's texture on its end: what was left is below, what was on top is on the outer side.
-    local outer, inner = side == 1 and 1 or 0, side == 1 and 0 or 1
-    arc.fill.paint:SetTexCoord(1, outer, 0, outer, 1, inner, 0, inner)
-    -- A light's file stands up already, its top on the right.
-    for _, light in ipairs({ arc.fill.light, arc.fill.wild }) do
-        light:SetTexCoord(inner, outer, 0, 1)
-    end
     if arc.example then self:StyleRim(arc.example) end
 end

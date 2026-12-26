@@ -15,7 +15,9 @@ describe("the bar lives:", function()
     end
     local function rowAnimation()
         for _, container in ipairs(client.containers) do
-            if container.on then return container.group.buttons[1].given.AddAuraAssignedAnimation end
+            if container.on and container.group then
+                return container.group.buttons[1].given.AddAuraAssignedAnimation
+            end
         end
     end
     before_each(function()

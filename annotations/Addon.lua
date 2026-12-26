@@ -18,7 +18,7 @@
 ---@field MakeIcon fun(button: Frame): AddonIcon
 ---@field MakeContainer fun(parent: Frame): AddonAuraContainer
 ---@field Watch fun(container: AddonAuraContainer, unit: string)
----@field AddShields fun(container: AddonAuraContainer, options: table)
+---@field AddShields fun(container: AddonAuraContainer, options: table, look: AddonLook?, index: number?)
 ---@field DropContainer fun(container: AddonAuraContainer?)
 ---@field ShownSpells fun(): table<number, boolean>
 ---@field place LibPutItTherePlace
@@ -38,6 +38,13 @@
 ---@class AddonDB: AceDBObject-3.0
 ---@field profile AddonProfile
 ---@field global AddonGlobal
+
+---What a shield or the bar is drawn with.
+---@class AddonLook
+---@field file string
+---@field texture? string which of the addon's own textures that is
+---@field color number[]
+---@field spells table<number, boolean> of the shields that have it; none but in Looks' list
 
 ---@class AddonShield
 ---@field key string
@@ -63,6 +70,7 @@
 ---@field levels StatusBar[] the fills of both, one of which shows
 ---@field container? AddonAuraContainer the rows
 ---@field rim? AddonAuraContainer the line along the half circle
+---@field cover? AddonAuraContainer the shields' own looks over the bar or the half circle
 ---@field examples AddonIcon[]
 
 ---What hangs on a party frame.
@@ -105,7 +113,9 @@ AuraContainerSortMethod = nil
 
 ---@class AddonFill
 ---@field bar StatusBar without a colour: how much shows
+---@field frame Frame what the textures are as large as
 ---@field mask MaskTexture as large as the bar
+---@field masks MaskTexture[] that one and, for the half circle, its shape
 ---@field paint Texture
 ---@field light Texture
 ---@field wild Texture the light in the flare
@@ -134,6 +144,7 @@ AuraContainerSortMethod = nil
 ---@field SetEnabled fun(self: AddonAuraContainer, on: boolean)
 ---@field SetEditModePreviewEnabled fun(self: AddonAuraContainer, on: boolean)
 ---@field AddAuraGroup fun(self: AddonAuraContainer, key: string, filter: string, options: table)
+---@field AddAuraSlot fun(self: AddonAuraContainer, key: string, filter: string, options: table)
 ---@field UpdateAllAuras fun(self: AddonAuraContainer)
 
 ---@class AddonAuraButton: Frame
@@ -165,6 +176,8 @@ ElvUI = nil
 ---@field shape "bar"|"arcLeft"|"arcRight"
 ---@field motion "alive"|"flow"|"still"
 ---@field speed number
+---@field ownLooks boolean each shield its own texture and colour
+---@field looks table<string, { texture?: string, color?: number[] }> shield -> what the player chose
 ---@field smooth boolean
 ---@field appear string
 ---@field radius number

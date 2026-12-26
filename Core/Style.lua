@@ -53,14 +53,15 @@ function Addon.DrawBox(frame)
     box:SetBackdropBorderColor(0, 0, 0, 1)
 end
 
+---@param name string? of LibSharedMedia; nil for the bar's
 ---@return string file
 ---@return string? texture which of our own it is
-function Addon:BarTexture()
-    local elv, chosen = ElvMedia(), self.db.profile.texture
+function Addon:BarTexture(name)
+    local elv, chosen = ElvMedia(), name or self.db.profile.texture
     if elv and not chosen then return elv.normTex end
-    local name = chosen or Addon.DefaultMedium("statusbar")
-    local file = LSM:Fetch("statusbar", name) --[[@as string]]
-    return file, name:match("^" .. Addon.NAME .. " (%a+)$")
+    local medium = chosen or Addon.DefaultMedium("statusbar")
+    local file = LSM:Fetch("statusbar", medium) --[[@as string]]
+    return file, medium:match("^" .. Addon.NAME .. " (%a+)$")
 end
 
 ---@param text FontString

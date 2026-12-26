@@ -9,11 +9,11 @@ describe("the tracker", function()
         Addon = client.Addon
         tracker = Addon.tracker
     end
-    ---@return table the container that is on
+    ---@return table the container with the rows that is on
     local function live()
         local on
         for _, container in ipairs(client.containers) do
-            if container.on then
+            if container.on and container.group then
                 assert.is_nil(on, "one at a time")
                 on = container
             end
@@ -21,7 +21,10 @@ describe("the tracker", function()
         return on
     end
     local function shown(id)
-        return live().group.options.candidateFilters.includeSpellIDs[id] == true
+        for _, group in ipairs(live().groups) do
+            if group.options.candidateFilters.includeSpellIDs[id] then return true end
+        end
+        return false
     end
 
     before_each(function()
@@ -160,7 +163,7 @@ describe("the tracker", function()
         assert.are.equal(0, #client.containers)
         client.inCombat = false
         client:fire("PLAYER_REGEN_ENABLED"):advance(1)
-        assert.are.equal(1, #client.containers)
+        assert.are.equal(2, #client.containers, "the rows, and the looks on the bar")
     end)
 
     it("follows another profile, its place too", function()
@@ -387,7 +390,8 @@ describe("the general page", function()
         local function general()
             return LibStub("AceConfigRegistry-3.0"):GetOptionsTable(TOC_NAME, "dialog", "test-1").args.general.args
         end
-        local bar, icons, shields = general().bar.args, general().icons.args, general().shields
+        local bar, icons = general().bar.args, general().icons.args
+        local shields = Addon:GetOptionsTable().args.shields.args
         assert.are.equal(180, bar.width.get({ "width" }))
         bar.width.set({ "width" }, 200)
         assert.are.equal(200, Addon.db.profile.width)
@@ -409,10 +413,10 @@ describe("the general page", function()
         assert.is_truthy(LibStub("AceGUI-3.0"):GetWidgetVersion(bar.texture.dialogControl))
         bar.texture.set({ "texture" }, "Solid")
         assert.are.equal("Solid", bar.texture.get({ "texture" }))
-        assert.is_true(shields.get(nil, "fireWard"))
-        shields.set(nil, "fireWard", false)
-        assert.is_false(shields.get(nil, "fireWard"))
-        assert.are.equal("MAGE Spell 543", shields.values().fireWard)
+        assert.is_true(shields.fireWard.get())
+        shields.fireWard.set(nil, false)
+        assert.is_false(shields.fireWard.get())
+        assert.are.equal("MAGE Spell 543", shields.fireWard.name)
         general().test.func()
         assert.is_true(Addon.tracker.examples[1].button.shown)
         client:advance(1)

@@ -23,8 +23,12 @@ How much your absorb shields still take, and how long they last. In combat too.
 - **The rows:** one for every shield on you, with its icon, its name and the seconds it still lasts. Or the icons alone.
 - **Or a half circle:** left or right of your character, in the shape of Lightsworn's Combat Tracker and round it. Its
   fill is what your shields take, the light line along its edge the time of the one that runs out first.
-- **The look:** ElvUI's own when you have it, plain otherwise, and a switch that leaves these shields out of ElvUI's aura bars. Texture and font from LibSharedMedia, and six painted
-  textures of its own that other addons can use as well. They are grey: the colour you choose goes over them.
+- **Each shield its own look:** ice for Ice Barrier, embers for Fire Ward, shadow for Shadow Ward, on its row and on the bar
+  while you have it. With several on you the bar looks like the one highest in the list. Choose the texture and the colour per
+  shield, or one for all.
+- **The rest of the look:** ElvUI's own when you have it, plain otherwise, and a switch that leaves these shields out of
+  ElvUI's aura bars. Textures and font from LibSharedMedia, and six painted textures of its own that other addons can use as
+  well. They are grey: the colour you choose goes over them.
 - **It lives:** the texture flows, with a light over it that suits it: embers glow, runes flicker, bubbles shimmer. The
   light flares up when a shield takes a hit, the bar glides to its new amount, and a new shield's row comes in with an
   animation of your choice. Each can be off. The game plays all of it by itself, so it costs next to nothing.
@@ -40,7 +44,9 @@ How much your absorb shields still take, and how long they last. In combat too.
 
 ## Options
 
-![The options of Soakbar: Show an example; Shape; Width; Height; Full at % of health; Show above % of health; Texture; Colour; Amount; Seconds per shield; Font; Text size; and more](docs/options.svg)
+![The options of Soakbar: Show an example; Shape; Width; Height; Full at % of health; Show above % of health; Each shield its own texture and colour; Amount; Seconds per shield; Font; Text size; and more](docs/options.svg)
+
+![The page Shields: per shield whether it has a row, its texture and its colour](docs/options-shields.svg)
 
 ## The shields it knows
 

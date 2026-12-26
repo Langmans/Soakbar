@@ -94,7 +94,7 @@ end
 ---@param mark AddonPartyMark
 ---@return AddonAuraContainer
 local function MakeContainer(mark)
-    local size = Addon.db.profile.partySize
+    local size, look = Addon.db.profile.partySize, Addon:LookOf()
     local container = Addon.MakeContainer(mark.holder)
     container:SetPoint("TOPLEFT", mark.holder)
     container:SetFlowLayoutAnchorPoint("TOPLEFT")
@@ -104,7 +104,7 @@ local function MakeContainer(mark)
         layout = { elementWidth = size, elementHeight = size, elementSpacing = 0 },
         ---@param button AddonAuraButton
         initializeFrame = function(button)
-            Addon:FillButton(button, size)
+            Addon:FillButton(button, size, nil, look)
         end,
     })
     return container
