@@ -382,10 +382,14 @@ function NewClient(opts)
     function Region:CreateFontString(_, _, template)
         return newRegion({ parent = self, kind = "FontString", font = template and { template } })
     end
-    -- LibComeAlive's templates (its lib.xml) are a group with the one animation in it.
+    -- A template has to be in the .xml files, which are renamed along with the folder.
     function Region:CreateAnimationGroup(_, template)
-        local group = newRegion({ parent = self, kind = "AnimationGroup", template = template, plays = 0 })
-        if template then group.Slide = newRegion() end
+        local group = newRegion({ parent = self, kind = "AnimationGroup", plays = 0 })
+        if template then
+            local xml = TEMPLATES[(template:gsub("^" .. addonName, TOC_NAME))]
+            if not xml then error("no template " .. template, 2) end
+            group.looping, group[xml.key] = xml.looping, newRegion({ offset = xml.offset })
+        end
         return group
     end
     function Region:CreateAnimation()

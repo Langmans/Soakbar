@@ -41,4 +41,12 @@ describe("the names that cannot be made from the folder", function()
             assert.are.equal(name .. "DB", toc.metadata.SavedVariables)
         end
     end)
+
+    it("match it in the .xml files: the animations, none of which another addon makes too", function()
+        assert.is_table(TEMPLATES[TOC_NAME .. "SlideUp"])
+        assert.is_table(TEMPLATES[TOC_NAME .. "SlideAlong"])
+        for template in pairs(TEMPLATES) do
+            assert.are.equal(1, (template:find(TOC_NAME, 1, true)), template)
+        end
+    end)
 end)

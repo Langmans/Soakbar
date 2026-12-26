@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- What LibComeAlive slides a texture by, under this addon's name: the client has this animation's offset only
+         from XML, and a name can be made only once. -->
+    <AnimationGroup name="SoakbarSlideUp" looping="REPEAT" virtual="true">
+        <TextureCoordTranslation parentKey="Slide" duration="1" offsetU="0" offsetV="1"/>
+    </AnimationGroup>
+    <AnimationGroup name="SoakbarSlideAlong" looping="REPEAT" virtual="true">
+        <TextureCoordTranslation parentKey="Slide" duration="1" offsetU="-1" offsetV="0"/>
+    </AnimationGroup>
+</Ui>

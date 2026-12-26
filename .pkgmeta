@@ -57,7 +57,7 @@ externals:
   # What makes the bar live; our own library; the tag is its MINOR.
   Libs/LibComeAlive-1.0:
     url: https://github.com/Langmans/LibComeAlive-1.0.git
-    tag: 1
+    tag: 2
   # The ways a shield comes in, read by LibComeAlive.
   Libs/LibAnimate:
     url: https://github.com/Xerrion/LibAnimate.git

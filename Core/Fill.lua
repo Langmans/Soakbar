@@ -141,9 +141,9 @@ function Addon.MakeFill(parent, along, cut)
         wild = wild,
         flare = flare,
         beats = {},
-        flow = Alive:Slide(parent, paint, FLOW, true),
-        slide = Alive:Slide(parent, light, FLOW),
-        rush = Alive:Slide(parent, wild, FLOW),
+        flow = Alive:Slide(parent, paint, FLOW, true, Addon.NAME),
+        slide = Alive:Slide(parent, light, FLOW, false, Addon.NAME),
+        rush = Alive:Slide(parent, wild, FLOW, false, Addon.NAME),
         plays = {},
     }
     -- The game stops what plays while the interface is hidden.
@@ -202,9 +202,9 @@ function Addon:DrawLook(button, fill, look, side)
     DressPaint(paint, look, side)
     DressLight(glow, look, look.color, side)
     if profile.motion == MOTIONS.still then return end
-    button:AddAuraAssignedAnimation(Alive:Slide(button, paint, FLOW / profile.speed, true))
+    button:AddAuraAssignedAnimation(Alive:Slide(button, paint, FLOW / profile.speed, true, Addon.NAME))
     if profile.motion ~= MOTIONS.alive then return end
-    button:AddAuraAssignedAnimation(Alive:Slide(button, glow, light.seconds / profile.speed))
+    button:AddAuraAssignedAnimation(Alive:Slide(button, glow, light.seconds / profile.speed, false, Addon.NAME))
     button:AddAuraAssignedAnimation(Alive:Beat(button, glow, light.rhythm, 1 / profile.speed))
 end
 

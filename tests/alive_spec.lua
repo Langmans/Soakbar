@@ -59,6 +59,14 @@ describe("the bar lives:", function()
         assert.is_true(fill.flow.playing and fill.slide.playing and fill.beat.playing)
     end)
 
+    it("the texture goes along the bar, the light up in its file, over and over", function()
+        local fill = tracker.fill
+        assert.are.same({ -1, 0 }, fill.flow.Slide.offset)
+        assert.are.same({ 0, 1 }, fill.slide.Slide.offset)
+        assert.are.same({ 0, 1 }, fill.rush.Slide.offset)
+        assert.are.equal("REPEAT", fill.flow.looping)
+    end)
+
     it("as fast as you like", function()
         local flow = tracker.fill.flow.Slide
         local before = flow.duration

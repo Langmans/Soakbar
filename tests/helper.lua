@@ -4,11 +4,22 @@
 
 local sh = require("tests.sh")
 
----The Lua files an .xml loads, in order, following <Include>s. Comments are skipped.
+-- The virtual animation groups in the .xml files, each with the one animation in it: name -> what the client makes
+-- of it.
+TEMPLATES = {}
+
+---The Lua files an .xml loads, in order, following <Include>s. Comments are skipped, and its animations go in TEMPLATES.
 ---@param file string
 ---@return string[]
 local function expandXml(file)
     local text = sh.read(file):gsub("<!%-%-.-%-%->", "")
+    for name, looping, key, u, v in
+        text:gmatch(
+            '<AnimationGroup name="(%w+)" looping="(%a+)" virtual="true">%s*<TextureCoordTranslation parentKey="(%a+)" duration="1" offsetU="(%-?%d)" offsetV="(%-?%d)"/>'
+        )
+    do
+        TEMPLATES[name] = { looping = looping, key = key, offset = { tonumber(u), tonumber(v) } }
+    end
     local dir = file:match("^(.*)/") or "."
     local files = {}
     for tag, path in text:gmatch("<(%a+)%s+file=[\"']([^\"']+)[\"']") do
