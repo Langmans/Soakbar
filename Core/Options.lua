@@ -321,7 +321,7 @@ local function TrackerOptions()
                 width = "full",
                 ---@return boolean
                 hidden = function()
-                    return not Addon.HasAuraBars()
+                    return not Addon.auraBars:IsThere()
                 end,
                 ---@return boolean
                 disabled = function()
@@ -329,12 +329,12 @@ local function TrackerOptions()
                 end,
                 ---@return boolean
                 get = function()
-                    return Addon:HidesOnAuraBars()
+                    return Addon.auraBars:IsOn()
                 end,
                 ---@param _ table AceConfig's info
                 ---@param on boolean
                 set = function(_, on)
-                    Addon:HideOnAuraBars(on)
+                    Addon.auraBars:Set(on)
                 end,
             },
         }),

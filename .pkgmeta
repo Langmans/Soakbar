@@ -70,6 +70,10 @@ externals:
   Libs/LibPutItThere-1.0:
     url: https://github.com/Langmans/LibPutItThere-1.0.git
     tag: 3
+  # Buffs kept off ElvUI's aura bars; our own library; the tag is its MINOR.
+  Libs/LibLeaveItOut-1.0:
+    url: https://github.com/Langmans/LibLeaveItOut-1.0.git
+    tag: 1
 
 # Release notes come from this file instead of the commit log.
 manual-changelog:

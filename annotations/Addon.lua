@@ -22,7 +22,7 @@
 ---@field DropContainer fun(container: AddonAuraContainer?)
 ---@field ShownSpells fun(): table<number, boolean>
 ---@field place LibPutItTherePlace
----@field HasAuraBars fun(): boolean
+---@field auraBars LibLeaveItOutList the shields with a row, kept off ElvUI's aura bars
 ---@field ARC_INSET { x: number, y: number }
 ---@field ArcSize fun(radius: number): number, number
 ---@field ArcOffset fun(radius: number): number
@@ -149,33 +149,6 @@ AuraContainerSortMethod = nil
 
 ---@class AddonElvEngine
 ---@field media AddonElvMedia
----How many filter groups an aura bar has.
----@field filterMax? number
----@field GetModule fun(self: AddonElvEngine, name: string): AddonElvUnitFrames
----@field data { GetCurrentProfile: fun(self: table): string }
----@field public private { unitframe: { enable: boolean } }
----@field db { unitframe: { units: table<string, { aurabar: { friendlyFilter: { filterLists: table<string, AddonElvGroup> } } }> } }
----@field global { unitframe: { aurafilters: table<string, AddonElvFilter> } }
-
----@class AddonElvUnitFrames
----@field CreateAndUpdateUF fun(self: AddonElvUnitFrames, unit: string)
-
----@class AddonElvGroup
----@field enable boolean
----@field useBlocklist boolean
----@field blockList string an aura filter's name
-
----@class AddonElvSpell
----@field enable boolean
----@field priority number
-
----@class AddonElvFilter
----@field type string
----@field spells table<number|string, AddonElvSpell>
-
----@class AddonAuraBarsBefore
----@field useBlocklist boolean
----@field blockList string
 
 ---ElvUI's global: its engine in [1]; nil when it is not loaded.
 ---@type AddonElvEngine[]?
@@ -217,7 +190,7 @@ ElvUI = nil
 ---@field hidden table<string, boolean>
 
 ---@class AddonGlobal
----@field auraBars table<string, table<string, AddonAuraBarsBefore>> ElvUI profile -> filter group -> what it had
+---@field auraBars LibLeaveItOutSaved
 ---@field dev? AddonDevData
 
 ---@class AddonDevData

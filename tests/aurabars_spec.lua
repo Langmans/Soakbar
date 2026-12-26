@@ -1,8 +1,8 @@
--- The shields kept off ElvUI's aura bars (Core\AuraBars.lua).
+-- The shields kept off ElvUI's aura bars (Core\AuraBars.lua). How that goes is in LibLeaveItOut's own specs.
 
 describe("ElvUI's aura bars", function()
     local client, Addon, filters, groups
-    local LIST = TOC_NAME .. " 1"
+    local LIST = "Shown elsewhere 1"
 
     local function start(opts)
         client = NewClient(opts or { elvui = true }):login()
@@ -56,37 +56,6 @@ describe("ElvUI's aura bars", function()
         assert.is_nil(filters[LIST])
     end)
 
-    it("keep the list you picked yourself since", function()
-        option().set(nil, true)
-        groups.group1.blockList = "Mine"
-        option().set(nil, false)
-        assert.are.equal("Mine", groups.group1.blockList)
-        assert.is_true(groups.group1.useBlocklist)
-    end)
-
-    it("get ElvUI's own list back when the one they had is gone, or was ours", function()
-        groups.group1.useBlocklist, groups.group1.blockList = true, "Another addon's"
-        option().set(nil, true)
-        option().set(nil, false)
-        assert.are.equal("Blacklist", groups.group1.blockList)
-        groups.group1.useBlocklist, groups.group1.blockList = true, LIST
-        filters[LIST] = { type = "Blacklist", spells = { [999] = { enable = true, priority = 0 } } }
-        option().set(nil, true)
-        assert.is_nil(filters[LIST].spells[999])
-        option().set(nil, false)
-        assert.are.equal("Blacklist", groups.group1.blockList)
-        assert.is_false(groups.group1.useBlocklist)
-    end)
-
-    it("are set per ElvUI profile", function()
-        option().set(nil, true)
-        client.elvProfile = "Healing"
-        assert.is_false(option().get())
-        option().set(nil, true)
-        option().set(nil, false)
-        assert.is_table(filters[LIST], "the other profile still uses it")
-    end)
-
     it("are left alone in combat", function()
         client.inCombat = true
         assert.is_true(option().disabled())
@@ -99,7 +68,7 @@ describe("ElvUI's aura bars", function()
         assert.is_true(option().hidden())
         start({})
         assert.is_true(option().hidden())
-        Addon:HideOnAuraBars(true)
+        Addon.auraBars:Set(true)
         assert.is_false(option().get())
     end)
 end)
