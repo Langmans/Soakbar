@@ -200,12 +200,13 @@ local function LayoutExample(on)
         if on and not icon then
             icon = Addon.MakeIcon(CreateFrame("Frame", nil, tracker.frame))
             icon.icon:SetTexture(C_Spell.GetSpellTexture(example.spell))
-            icon.name:SetText(C_Spell.GetSpellName(example.spell))
             icon.bar:SetMinMaxValues(0, 1)
             tracker.examples[index] = icon
         end
         if icon then
             Addon:StyleIcon(icon, profile.iconSize, RowWidth())
+            -- After the styling, which gives it a font: a text without one refuses SetText.
+            icon.name:SetText(C_Spell.GetSpellName(example.spell))
             icon.button:ClearAllPoints()
             icon.button:SetPoint(point, tracker.frame, to, startX + x, startY + y)
             icon.button:SetShown(on and profile.icons)
