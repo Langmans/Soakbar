@@ -74,6 +74,7 @@ You choose which of them get a row; Seal of Fury's is off at first.
 
 ## Development
 
+- `tools/shapes.mjs` draws the picture at the top of this page, with the game's icons.
 - `tools/textures.mjs` painted the textures, on a computer at home: see
   [`tools/textures/`](tools/textures/README.md).
 - `.lua\bin\lua.exe tests\check.lua`: StyLua, WoW Lua LS (type coverage must be 100%), then the
