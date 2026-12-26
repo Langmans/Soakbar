@@ -50,6 +50,10 @@ externals:
     url: https://repos.curseforge.com/wow/libsharedmedia-3-0/trunk/LibSharedMedia-3.0
     tag: v12.1.3
     type: svn
+  # Its dropdowns for sounds, fonts and textures; our own library; the tag is its MINOR.
+  Libs/LibTakeYourPick-1.0:
+    url: https://github.com/Langmans/LibTakeYourPick-1.0.git
+    tag: 2
   # Frames placed, sized and faded in Blizzard's Edit Mode, per layout; tag 19, the first with 16001.
   Libs/LibEditMode:
     url: https://github.com/p3lim-wow/LibEditMode.git

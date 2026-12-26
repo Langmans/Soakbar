@@ -84,6 +84,7 @@ local function MediaOption(kind, key, name, order)
         name = name,
         desc = L.MEDIA_DESC,
         order = order,
+        dialogControl = kind == "font" and "TakeYourPick-Font" or "TakeYourPick-Statusbar",
         ---@return table<string, string>
         values = function()
             ---@type table<string, string>
