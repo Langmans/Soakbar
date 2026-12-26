@@ -21,6 +21,7 @@ Addon.SLIDERS = {
     height = { name = L.HEIGHT, min = 6, max = 40, step = 1 },
     iconSize = { name = L.ICON_SIZE, min = 14, max = 48, step = 1 },
     fontSize = { name = L.FONT_SIZE, min = 8, max = 24, step = 1 },
+    speed = { name = L.SPEED, min = 0.25, max = 3, step = 0.25 },
     partySize = { name = L.ICON_SIZE, min = 14, max = 48, step = 1 },
     partyGap = { name = L.PARTY_GAP, min = -100, max = 200, step = 2 },
 }

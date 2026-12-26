@@ -8,6 +8,7 @@ local Addon = ns
 local L = Addon.L
 ---@type LibSharedMedia-3.0
 local LSM = LibStub("LibSharedMedia-3.0")
+local Alive = LibStub("LibComeAlive-1.0") --[[@as LibComeAlive]]
 
 -- The entries of AceDBOptions' own Profiles page. AceDBOptions hands every addon the same args
 -- table, and other addons write into it, so only these are copied.
@@ -122,6 +123,46 @@ local function SliderOption(key, order, arc)
         ---@return boolean
         hidden = function()
             return arc ~= nil and arc == (Addon:ArcSide() == nil)
+        end,
+    })
+end
+
+---How fast the texture and the light move, while they do.
+---@return table option
+local function SpeedOption()
+    local option = SliderOption("speed", 2)
+    ---@return boolean
+    option.hidden = function()
+        return Addon.db.profile.motion == Addon.MOTIONS.still
+    end
+    return option
+end
+
+---How a shield's row comes in, with "at once" on top.
+---@return table option
+local function AppearOption()
+    local NONE = Addon.NO_ANIMATION
+    return Setting({
+        type = "select",
+        name = L.APPEAR,
+        desc = L.APPEAR_DESC,
+        order = 3,
+        ---@return table<string, string>
+        values = function()
+            local names = Alive:Entrances()
+            names[NONE] = L.APPEAR_NONE
+            return names
+        end,
+        ---@return string[]
+        sorting = function()
+            ---@type string[]
+            local order = {}
+            for name in pairs(Alive:Entrances()) do
+                order[#order + 1] = name
+            end
+            table.sort(order)
+            table.insert(order, 1, NONE)
+            return order
         end,
     })
 end
@@ -241,6 +282,19 @@ local function TrackerOptions()
                     Addon:Set("color", { r, g, b })
                 end,
             },
+        }),
+        motionBox = Box(L.MOTION, 3.5, {
+            motion = Setting({
+                type = "select",
+                name = L.MOTION_TEXTURE,
+                desc = L.MOTION_DESC,
+                order = 1,
+                values = { alive = L.MOTION_ALIVE, flow = L.MOTION_FLOW, still = L.MOTION_STILL },
+                sorting = { "alive", "flow", "still" },
+            }),
+            speed = SpeedOption(),
+            appear = AppearOption(),
+            smooth = Setting({ type = "toggle", name = L.SMOOTH, desc = L.SMOOTH_DESC, order = 4, width = "full" }),
         }),
         text = Box(L.TEXT, 4, {
             amount = Setting({ type = "toggle", name = L.AMOUNT, order = 1 }),

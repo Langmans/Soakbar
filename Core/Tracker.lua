@@ -9,6 +9,10 @@ local _, ns = ...
 ---@type Addon
 local Addon = ns
 
+local Alive = LibStub("LibComeAlive-1.0") --[[@as LibComeAlive]]
+
+Addon.NO_ANIMATION = "none"
+
 local tracker = {
     ---@type AddonIcon[]
     examples = {},
@@ -18,6 +22,8 @@ Addon.tracker = tracker
 local LAYOUT_DELAY = 0.3 -- seconds to gather a burst of changes to the settings
 local GAP = 4 -- between the bar and the icons, and between two icons
 local MOST_ICONS = 6
+local APPEAR = 0.4 -- seconds in which a row comes in
+local BEAT = 1.2 -- seconds between two hits in the example
 local GATE_ROOM = 40 -- what the gate is higher than the tracker, for text that sticks out
 
 -- The example: three shields that run out, over and over.
@@ -33,6 +39,9 @@ local testing, editing = false, false
 local waiting = false -- a new layout is on its way
 local late = false -- one was asked for in combat
 local started = 0 -- when the example began
+local hitAt = 0 -- when it was last hit
+---@type string?
+local shownWith -- how the example's rows came in; nil while there is none
 
 ---Whether a value may be looked at: in combat the game hides some.
 ---@param value number
@@ -47,9 +56,11 @@ local function ShowAmount(amount)
     local most = full
     if Readable(amount) and amount > full then most = amount end
     tracker.gate:SetValue(amount)
+    -- The example moves by itself.
+    local glides = Addon.db.profile.smooth and not (testing or editing)
     for _, bar in ipairs(tracker.levels) do
         bar:SetMinMaxValues(0, most)
-        bar:SetValue(amount)
+        bar:SetValue(amount, Enum.StatusBarInterpolation[glides and "ExponentialEaseOut" or "Immediate"])
     end
     tracker.amount:SetText(AbbreviateNumbers(amount))
 end
@@ -138,6 +149,8 @@ local function MakeIcons()
         ---@param button AddonAuraButton
         initializeFrame = function(button)
             Addon:FillButton(button, profile.iconSize, RowWidth())
+            local entrance = Alive:Entrance(button, profile.appear, APPEAR)
+            if entrance then button:AddAuraAssignedAnimation(entrance) end
         end,
     })
 end
@@ -180,7 +193,20 @@ local function MoveExample()
         icon.time:SetText(("%d"):format(math.ceil(share * example.seconds)))
     end
     if tracker.arc.example then tracker.arc.example.bar:SetValue(rim) end
+    if GetTime() - hitAt >= BEAT then
+        hitAt = GetTime()
+        Addon:FlareUp()
+    end
     ShowAmount(math.floor(full * left + 0.5))
+end
+
+---Has a row of the example come in, as those of the game do.
+---@param icon AddonIcon
+---@param name string
+local function ComeIn(icon, name)
+    local entrance = icon.entrances[name] or Alive:Entrance(icon.button, name, APPEAR)
+    icon.entrances[name] = entrance
+    if entrance then entrance:Play() end
 end
 
 ---Shows the example's icons as the settings have them, or hides them.
@@ -210,8 +236,10 @@ local function LayoutExample(on)
             icon.button:ClearAllPoints()
             icon.button:SetPoint(point, tracker.frame, to, startX + x, startY + y)
             icon.button:SetShown(on and profile.icons)
+            if on and shownWith ~= profile.appear then ComeIn(icon, profile.appear) end
         end
     end
+    shownWith = on and profile.appear or nil
     local arc = tracker.arc
     if on and not arc.example then
         arc.example = Addon.MakeRim(arc.frame)
@@ -235,6 +263,7 @@ function Addon:StyleBar()
     tracker.frame:SetSize(width, height)
     tracker.gate:SetSize(width, height + GATE_ROOM)
     tracker.box:SetShown(not side)
+    self:StyleFill(tracker.fill, profile.width - 2, profile.height - 2, not side)
     self:StyleArc()
     amount:ClearAllPoints()
     if side then
@@ -250,8 +279,6 @@ function Addon:StyleBar()
     else
         amount:SetPoint("CENTER", tracker.frame)
     end
-    tracker.bar:SetStatusBarTexture(self:BarTexture())
-    tracker.bar:SetStatusBarColor(unpack(profile.color))
     self:SetFont(amount, profile.fontSize)
     amount:SetShown(profile.amount)
 end
@@ -309,25 +336,32 @@ function Addon:OnEnable()
     local box = CreateFrame("Frame", nil, clip, "BackdropTemplate")
     box:SetAllPoints(frame)
     self.DrawBox(box)
-    local bar = CreateFrame("StatusBar", nil, box)
-    bar:SetPoint("TOPLEFT", box, 1, -1)
-    bar:SetPoint("BOTTOMRIGHT", box, -1, 1)
+    local area = CreateFrame("Frame", nil, box)
+    area:SetPoint("TOPLEFT", box, 1, -1)
+    area:SetPoint("BOTTOMRIGHT", box, -1, 1)
+    local fill = self.MakeFill(area, true)
+    -- The lights stand up in their files: turned to lie along the bar.
+    for _, light in ipairs({ fill.light, fill.wild }) do
+        light:SetTexCoord(1, 1, 0, 1, 1, 0, 0, 0)
+    end
     tracker.frame = frame
     local arc = self.MakeArc(clip)
     -- Above both.
     local over = CreateFrame("Frame", nil, clip)
     over:SetAllPoints(frame)
-    over:SetFrameLevel(bar:GetFrameLevel() + 5)
+    over:SetFrameLevel(fill.bar:GetFrameLevel() + 5)
     local amount = over:CreateFontString(nil, "OVERLAY")
-    tracker.arc, tracker.levels = arc, { bar, arc.bar }
+    tracker.arc, tracker.fill, tracker.levels = arc, fill, { fill.bar, arc.fill.bar }
     tracker.frame, tracker.gate, tracker.clip, tracker.box, tracker.bar, tracker.amount =
-        frame, gate, clip, box, bar, amount
+        frame, gate, clip, box, fill.bar, amount
 
     for _, event in ipairs({ "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_MAXHEALTH" }) do
         ---@param _ string the event
         ---@param unit string
         self:RegisterEvent(event, function(_, unit)
-            if unit == "player" then Update() end
+            if unit ~= "player" then return end
+            Update()
+            if event == "UNIT_ABSORB_AMOUNT_CHANGED" then self:FlareUp() end
         end)
     end
     self:RegisterEvent("PLAYER_ENTERING_WORLD", Update)

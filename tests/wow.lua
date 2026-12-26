@@ -370,11 +370,26 @@ function NewClient(opts)
     function Region:CreateFontString(_, _, template)
         return newRegion({ parent = self, kind = "FontString", font = template and { template } })
     end
-    function Region:CreateAnimationGroup()
-        return newRegion()
+    -- LibComeAlive's templates (its lib.xml) are a group with the one animation in it.
+    function Region:CreateAnimationGroup(_, template)
+        local group = newRegion({ parent = self, kind = "AnimationGroup", template = template, plays = 0 })
+        if template then group.Slide = newRegion() end
+        return group
     end
     function Region:CreateAnimation()
         return newRegion()
+    end
+    function Region:SetDuration(duration)
+        self.duration = duration
+    end
+    function Region:Play()
+        self.plays, self.playing = self.plays + 1, true
+    end
+    function Region:Stop()
+        self.playing = false
+    end
+    function Region:IsPlaying()
+        return self.playing == true
     end
     -- A button's textures and label, made on first ask, as AceGUI's widgets style them.
     for _, getter in ipairs({
@@ -396,8 +411,8 @@ function NewClient(opts)
     function Region:SetMinMaxValues(least, most)
         self.least, self.most = least, most
     end
-    function Region:SetValue(value)
-        self.value = value
+    function Region:SetValue(value, interpolation)
+        self.value, self.interpolation = value, interpolation
     end
     function Region:SetStatusBarTexture(texture)
         self.barTexture = texture
@@ -411,6 +426,9 @@ function NewClient(opts)
     end
     function Region:SetTexture(texture)
         self.texture = texture
+    end
+    function Region:SetVertexColor(...)
+        self.color = { ... }
     end
     function Region:CreateMaskTexture()
         return newRegion({ parent = self, kind = "MaskTexture" })
@@ -545,7 +563,10 @@ function NewClient(opts)
             return true
         end,
     }
-    Enum = { StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 } }
+    Enum = {
+        StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 },
+        StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
+    }
     RAID_CLASS_COLORS = setmetatable({}, {
         __index = function(_, class)
             return {
@@ -578,6 +599,7 @@ function NewClient(opts)
         SetIcon = "Texture",
         SetDurationText = "FontString",
         SetDurationBar = "StatusBar",
+        AddAuraAssignedAnimation = "AnimationGroup",
         SetSpellName = "FontString",
     }
     local function makeContainer(container)

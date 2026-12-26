@@ -4,6 +4,7 @@
     <Script file="Debug.lua"/>
     <Script file="Data.lua"/>
     <Script file="Style.lua"/>
+    <Script file="Fill.lua"/>
     <Script file="Arc.lua"/>
     <Script file="Icons.lua"/>
     <Script file="Tracker.lua"/>

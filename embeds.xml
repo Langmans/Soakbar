@@ -12,4 +12,7 @@
     <Include file="Libs\LibSharedMedia-3.0\lib.xml"/>
     <Include file="Libs\LibTakeYourPick-1.0\lib.xml"/>
     <Include file="Libs\LibPutItThere-1.0\lib.xml"/>
+    <Script file="Libs\LibAnimate\LibAnimate.lua"/>
+    <Script file="Libs\LibAnimate\Animations.lua"/>
+    <Include file="Libs\LibComeAlive-1.0\lib.xml"/>
 </Ui>

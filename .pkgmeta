@@ -54,6 +54,14 @@ externals:
   Libs/LibTakeYourPick-1.0:
     url: https://github.com/Langmans/LibTakeYourPick-1.0.git
     tag: 3
+  # What makes the bar live; our own library; the tag is its MINOR.
+  Libs/LibComeAlive-1.0:
+    url: https://github.com/Langmans/LibComeAlive-1.0.git
+    tag: 1
+  # The ways a shield comes in, read by LibComeAlive.
+  Libs/LibAnimate:
+    url: https://github.com/Xerrion/LibAnimate.git
+    tag: 3.6.2
   # Frames placed, sized and faded in Blizzard's Edit Mode, per layout; tag 19, the first with 16001.
   Libs/LibEditMode:
     url: https://github.com/p3lim-wow/LibEditMode.git

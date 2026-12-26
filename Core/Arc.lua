@@ -3,14 +3,14 @@ local _, ns = ...
 -- The half circle, in place of the bar: left or right of your character, the same shape as the arcs of
 -- Lightsworn's Combat Tracker and a size larger. Its fill is what your shields still take, in the bar's own
 -- texture; the light line along its outer edge is the time of the shield that runs out first.
--- Bars only run out straight. So the fill is a texture that stands still, seen through two masks: the half circle,
--- and a bar of no colour that the game fills to the right height.
+-- Bars only run out straight. So the fill and the line are textures seen through a bar of no colour that the game
+-- fills to the right height (Fill.lua), and the fill through the half circle too.
 
 ---@type Addon
 local Addon = ns
+local Alive = LibStub("LibComeAlive-1.0") --[[@as LibComeAlive]]
 
 local ART = ("Interface\\AddOns\\%s\\Art\\arc-%%s-%%s"):format(Addon.NAME)
-local WHITE = "Interface\\Buttons\\WHITE8X8"
 local CLAMP = "CLAMPTOBLACKADDITIVE"
 
 -- All in the radius of the half circle. What its drawing shows: from so far from the middle to so far, and up
@@ -41,29 +41,13 @@ function Addon.ArcOffset(radius)
     return (BOX.left + BOX.right) / 2 * radius
 end
 
----Makes a bar without a colour that lets only its filled part of a texture be seen.
----@param parent Frame
----@param texture Texture
----@return StatusBar
-local function LevelBar(parent, texture)
-    local bar = CreateFrame("StatusBar", nil, parent)
-    bar:SetOrientation("VERTICAL")
-    bar:SetStatusBarTexture(WHITE)
-    bar:SetStatusBarColor(1, 1, 1, 0)
-    local mask = bar:CreateMaskTexture()
-    mask:SetTexture(WHITE, CLAMP, CLAMP)
-    mask:SetAllPoints(bar:GetStatusBarTexture())
-    texture:AddMaskTexture(mask)
-    return bar
-end
-
----@param bar StatusBar
+---How large the bar behind the fill or the line is.
 ---@param reach number
-local function PlaceLevel(bar, reach)
+---@return number width
+---@return number height
+local function LevelSize(reach)
     local radius = Addon.db.profile.radius
-    bar:ClearAllPoints()
-    bar:SetPoint("CENTER", Addon.tracker.frame)
-    bar:SetSize((BOX.right - BOX.left) * radius, 2 * reach * radius)
+    return (BOX.right - BOX.left) * radius, 2 * reach * radius
 end
 
 ---The line along the outer edge, in an aura button of the game's or in the example.
@@ -72,13 +56,17 @@ end
 function Addon.MakeRim(parent)
     local line = parent:CreateTexture(nil, "OVERLAY")
     line:SetAllPoints(Addon.tracker.frame)
-    return { line = line, bar = LevelBar(parent, line) }
+    local bar = CreateFrame("StatusBar", nil, parent)
+    bar:SetPoint("CENTER", Addon.tracker.frame)
+    return { line = line, bar = bar, mask = Alive:Reveal(bar, line, 1, 1) }
 end
 
 ---@param rim AddonArcRim
 function Addon:StyleRim(rim)
     rim.line:SetTexture(ART:format("rim", self:ArcSide() == -1 and "left" or "right"))
-    PlaceLevel(rim.bar, RIM_REACH)
+    local width, height = LevelSize(RIM_REACH)
+    rim.bar:SetSize(width, height)
+    rim.mask:SetSize(width, height)
 end
 
 ---Makes the half circle, once.
@@ -90,28 +78,27 @@ function Addon.MakeArc(parent)
     local back = frame:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints(frame)
     back:SetVertexColor(0, 0, 0, 0.6)
-    local fill = frame:CreateTexture(nil, "ARTWORK")
-    fill:SetAllPoints(frame)
     local cut = frame:CreateMaskTexture()
     cut:SetAllPoints(frame)
-    fill:AddMaskTexture(cut)
-    return { frame = frame, back = back, fill = fill, cut = cut, bar = LevelBar(frame, fill) }
+    return { frame = frame, back = back, cut = cut, fill = Addon.MakeFill(frame, false, cut) }
 end
 
 ---Dresses the half circle in the settings, or hides it for the straight bar.
 function Addon:StyleArc()
     local arc, side = self.tracker.arc, self:ArcSide()
     arc.frame:SetShown(side ~= nil)
+    local width, height = LevelSize(FILL_REACH)
+    self:StyleFill(arc.fill, width, height, side ~= nil)
     if not side then return end
     local ending = side == -1 and "left" or "right"
     arc.back:SetTexture(ART:format("back", ending))
     arc.cut:SetTexture(ART:format("fill", ending), CLAMP, CLAMP)
-    arc.fill:SetTexture(self:BarTexture())
     -- The bar's texture on its end: what was left is below, what was on top is on the outer side.
     local outer, inner = side == 1 and 1 or 0, side == 1 and 0 or 1
-    arc.fill:SetTexCoord(1, outer, 0, outer, 1, inner, 0, inner)
-    local color = self.db.profile.color
-    arc.fill:SetVertexColor(color[1], color[2], color[3])
-    PlaceLevel(arc.bar, FILL_REACH)
+    arc.fill.paint:SetTexCoord(1, outer, 0, outer, 1, inner, 0, inner)
+    -- A light's file stands up already, its top on the right.
+    for _, light in ipairs({ arc.fill.light, arc.fill.wild }) do
+        light:SetTexCoord(inner, outer, 0, 1)
+    end
     if arc.example then self:StyleRim(arc.example) end
 end

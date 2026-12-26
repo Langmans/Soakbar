@@ -54,10 +54,13 @@ function Addon.DrawBox(frame)
 end
 
 ---@return string file
+---@return string? texture which of our own it is
 function Addon:BarTexture()
     local elv, chosen = ElvMedia(), self.db.profile.texture
     if elv and not chosen then return elv.normTex end
-    return LSM:Fetch("statusbar", chosen or Addon.DefaultMedium("statusbar")) --[[@as string]]
+    local name = chosen or Addon.DefaultMedium("statusbar")
+    local file = LSM:Fetch("statusbar", name) --[[@as string]]
+    return file, name:match("^" .. Addon.NAME .. " (%a+)$")
 end
 
 ---@param text FontString

@@ -29,6 +29,9 @@
 ---@field MakeRim fun(parent: Frame): AddonArcRim
 ---@field MakeArc fun(parent: Frame): AddonArc
 ---@field DrawBox fun(frame: Frame)
+---@field MOTIONS table<string, string>
+---@field NO_ANIMATION string
+---@field MakeFill fun(parent: Frame, along: boolean, cut: MaskTexture?): AddonFill
 ---@field tracker AddonTracker
 ---@field DevOptions? fun(self: Addon): table only in a copy straight from the repository
 
@@ -55,6 +58,7 @@
 ---@field box Frame
 ---@field bar StatusBar
 ---@field amount FontString
+---@field fill AddonFill the bar's
 ---@field arc AddonArc
 ---@field levels StatusBar[] the fills of both, one of which shows
 ---@field container? AddonAuraContainer the rows
@@ -84,15 +88,34 @@ AuraContainerSortMethod = nil
 
 ---@class AddonArcRim
 ---@field line Texture
+---@field mask MaskTexture
 ---@field bar StatusBar without a colour: how much of the line shows
 
 ---@class AddonArc
 ---@field frame Frame
 ---@field back Texture
----@field fill Texture
 ---@field cut MaskTexture
----@field bar StatusBar without a colour: how much of the fill shows
+---@field fill AddonFill
 ---@field example? AddonArcRim
+
+---@class AddonLight
+---@field art string a light of LibComeAlive
+---@field seconds number in which it moves on by its own length
+---@field rhythm string of LibComeAlive
+
+---@class AddonFill
+---@field bar StatusBar without a colour: how much shows
+---@field mask MaskTexture as large as the bar
+---@field paint Texture
+---@field light Texture
+---@field wild Texture the light in the flare
+---@field flare LibComeAliveFlare
+---@field flow LibComeAliveSlide the paint's
+---@field slide LibComeAliveSlide the light's
+---@field rush LibComeAliveSlide the wild one's
+---@field beat? AnimationGroup
+---@field beats table<string, AnimationGroup> by rhythm and speed
+---@field plays table<AnimationGroup, boolean> which of them should
 
 ---@class AddonIcon
 ---@field button Frame
@@ -100,6 +123,7 @@ AuraContainerSortMethod = nil
 ---@field bar StatusBar the time left
 ---@field name FontString
 ---@field time FontString
+---@field entrances table<string, AnimationGroup> of the example, by name
 
 ---Forever's aura container (CustomAuraContainerTemplate), as far as this addon uses it.
 ---@class AddonAuraContainer: Frame
@@ -116,6 +140,7 @@ AuraContainerSortMethod = nil
 ---@field SetIcon fun(self: AddonAuraButton, icon: Texture)
 ---@field SetSpellName fun(self: AddonAuraButton, name: FontString)
 ---@field SetDurationText fun(self: AddonAuraButton, text: FontString)
+---@field AddAuraAssignedAnimation fun(self: AddonAuraButton, group: AnimationGroup) plays each time it gets a shield
 ---@field SetDurationBar fun(self: AddonAuraButton, bar: StatusBar, options: { direction: number })
 
 ---@class AddonElvMedia
@@ -165,6 +190,10 @@ ElvUI = nil
 ---@class AddonProfile
 ---@field mover? LibPutItThereWay
 ---@field shape "bar"|"arcLeft"|"arcRight"
+---@field motion "alive"|"flow"|"still"
+---@field speed number
+---@field smooth boolean
+---@field appear string
 ---@field radius number
 ---@field width number
 ---@field height number

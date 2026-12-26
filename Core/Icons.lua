@@ -22,7 +22,14 @@ function Addon.MakeIcon(button)
     local name = bar:CreateFontString(nil, "OVERLAY")
     name:SetJustifyH("LEFT")
     name:SetWordWrap(false)
-    return { button = button, icon = icon, bar = bar, name = name, time = bar:CreateFontString(nil, "OVERLAY") }
+    return {
+        button = button,
+        icon = icon,
+        bar = bar,
+        name = name,
+        time = bar:CreateFontString(nil, "OVERLAY"),
+        entrances = {},
+    }
 end
 
 ---Dresses an icon in the settings: in a row its bar is the rest of the row, else a line over the icon's foot.
