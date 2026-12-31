@@ -21,7 +21,7 @@ How much your absorb shields still take, and how long they last. In combat too.
   health. Full at 30% to begin with. Without a shield there is no bar, nor below 2%: the little shields of Seal of Fury
   would have it blink all the time.
 - **The rows:** one for every shield on you, with its icon, its name and the seconds it still lasts. Or the icons alone.
-- **Or a half circle:** left or right of your character, in the shape of Lightsworn's Combat Tracker and round it. Its
+- **Or a half circle:** left or right of your character, in the shape of Lightwork's Combat Tracker and round it. Its
   fill is what your shields take, the light line along its edge the time of the one that runs out first.
 - **Each shield its own look:** ice for Ice Barrier, embers for Fire Ward, shadow for Shadow Ward, on its row and on the bar
   while you have it. With several on you the bar looks like the one highest in the list. Choose the texture and the colour per
@@ -40,7 +40,7 @@ How much your absorb shields still take, and how long they last. In combat too.
 
 - **The place:** with what you move the rest with: ElvUI's movers, EllesmereUI's Unlock Mode, BlizzMove, or the
   game's Edit Mode for each of its layouts. With an example to look at. It starts below your
-  character, and below the rings of [Lightsworn](https://github.com/Langmans/Lightsworn)'s Combat Tracker.
+  character, and below the rings of [Lightwork](https://github.com/Langmans/Lightwork)'s Combat Tracker.
 
 ## Options
 

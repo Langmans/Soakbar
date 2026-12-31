@@ -9,7 +9,7 @@
 ## Category: Combat
 ## X-License: MIT
 ## X-Website: https://github.com/Langmans/Soakbar
-## X-Recommended-Addons: Lightsworn, Chugalug
+## X-Recommended-Addons: Lightwork, Chugalug
 
 embeds.xml
 Libs\LibEditMode\embed.xml

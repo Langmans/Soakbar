@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- The half circle, in place of the bar: left or right of your character, the same shape as the arcs of
--- Lightsworn's Combat Tracker and a size larger. Its fill is what your shields still take, in the bar's own
+-- Lightwork's Combat Tracker and a size larger. Its fill is what your shields still take, in the bar's own
 -- texture; the light line along its outer edge is the time of the shield that runs out first.
 -- Bars only run out straight. So the fill and the line are textures seen through a bar of no colour that the game
 -- fills to the right height (Fill.lua), and the fill through the half circle too.

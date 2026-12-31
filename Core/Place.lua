@@ -9,7 +9,7 @@ local L = Addon.L
 local LEM = LibStub("LibEditMode")
 
 -- Where it starts, by the shape in use. The bar: below the character, and below the rings
--- another addon of ours, Lightsworn's Combat Tracker, has there. A half circle: round the character.
+-- another addon of ours, Lightwork's Combat Tracker, has there. A half circle: round the character.
 local BAR_Y = -235
 local DEFAULT = { point = "CENTER", x = 0, y = BAR_Y }
 
